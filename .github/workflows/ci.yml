@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # Every branch, so feature branches are checked before they are merged into main.
   push:
-    branches: [main]
   pull_request:
 
 permissions:
