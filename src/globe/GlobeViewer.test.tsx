@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GlobeViewer } from './GlobeViewer.tsx';
+import { useViewer } from './ViewerContext.ts';
 
 // Cesium needs WebGL, which jsdom does not have, so the module is replaced with small fakes
 // that record how the component uses it.
@@ -96,5 +97,26 @@ describe('GlobeViewer', () => {
     expect(options?.baseLayer).toEqual({ kind: 'ion-world-imagery' });
     expect(options?.terrain).toEqual({ kind: 'ion-world-terrain' });
     expect(fake.ion.defaultAccessToken).toBe('test-token');
+  });
+
+  it('gives children the live Viewer through context', () => {
+    function ViewerProbe() {
+      const viewer = useViewer() as unknown as { isDestroyed: () => boolean };
+      return <p>viewer destroyed: {String(viewer.isDestroyed())}</p>;
+    }
+    render(
+      <GlobeViewer>
+        <ViewerProbe />
+      </GlobeViewer>,
+    );
+    expect(screen.getByText('viewer destroyed: false')).toBeInTheDocument();
+  });
+
+  it('refuses useViewer outside a GlobeViewer', () => {
+    function Orphan() {
+      useViewer();
+      return null;
+    }
+    expect(() => render(<Orphan />)).toThrow('useViewer must be used inside <GlobeViewer>');
   });
 });

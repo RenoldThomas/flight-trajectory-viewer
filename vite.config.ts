@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { defineConfig } from 'vitest/config';
 
-// Site base path. M3 switches this to the GitHub Pages sub-path.
-const base = '/';
+// Site base path: "/" locally; the Pages workflow sets BASE_PATH=/flight-trajectory-viewer/.
+const base = process.env.BASE_PATH ?? '/';
 
 // CesiumJS loads Workers, Assets, Widgets and ThirdParty files at runtime, so they are
 // copied to <outDir>/cesium/ and Cesium is told where to find them via CESIUM_BASE_URL.

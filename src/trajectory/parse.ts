@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EXAMPLE_HEADERS, resolveColumns, type Quantity } from './columns.ts';
 import { readCsv } from './csv.ts';
-import { TrajectoryMetadataSchema, TrajectorySchema, type Trajectory } from './model.ts';
+import { TrajectoryMetadataSchema, TrajectorySamplesSchema, type Trajectory } from './model.ts';
 import { normalizeRows, type RawRow } from './normalize.ts';
 
 export const JSON_FORMAT_ID = 'flight-trajectory/v1';
@@ -93,17 +93,24 @@ function parseTable(table: RawTable): ParseResult {
   const normalized = normalizeRows(table.rows, columns.layout, MAX_REPORTED_ERRORS + 1);
   if (!normalized.ok)
     return { ok: false, errors: capErrors([...metadataErrors, ...normalized.errors]) };
-  if (!metadata.success) return { ok: false, errors: capErrors(metadataErrors) };
 
-  const result = TrajectorySchema.safeParse({ ...metadata.data, samples: normalized.samples });
-  if (!result.success) {
-    const headerFor = (q: Quantity) => columns.layout.columns[q]?.header ?? EXAMPLE_HEADERS[q];
-    return {
-      ok: false,
-      errors: capErrors(result.error.issues.map((i) => describeIssue(i, table, headerFor))),
-    };
+  // Validate samples even when the metadata is bad, so the user sees every problem at once.
+  const samples = TrajectorySamplesSchema.safeParse(normalized.samples);
+  const headerFor = (q: Quantity) => columns.layout.columns[q]?.header ?? EXAMPLE_HEADERS[q];
+  const sampleErrors = samples.success
+    ? []
+    : samples.error.issues.map((issue) =>
+        describeIssue({ ...issue, path: ['samples', ...issue.path] }, table, headerFor),
+      );
+
+  if (!metadata.success || !samples.success) {
+    return { ok: false, errors: capErrors([...metadataErrors, ...sampleErrors]) };
   }
-  return { ok: true, trajectory: result.data, warnings: columns.warnings };
+  return {
+    ok: true,
+    trajectory: { ...metadata.data, samples: samples.data },
+    warnings: columns.warnings,
+  };
 }
 
 export function parseCsvTrajectory(text: string): ParseResult {

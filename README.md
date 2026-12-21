@@ -3,27 +3,37 @@
 [![CI](https://github.com/RenoldThomas/flight-trajectory-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/RenoldThomas/flight-trajectory-viewer/actions/workflows/ci.yml)
 
 A TypeScript + React app for replaying flight trajectories of generic vehicles (sounding rocket,
-glider, drone-style) on a 3D globe, with an engineering dashboard. Data comes from files or a Python
-point-mass simulation service.
+glider, drone-style) on a 3D CesiumJS globe. An engineering dashboard and a Python point-mass
+simulation service are planned (see below).
 
-> **Status:** early development (M2: data model and parsers). Trajectories are parsed and validated
-> but not yet drawn on the globe; playback comes in M3.
+**Live demo:** <https://renoldthomas.github.io/flight-trajectory-viewer/>
+
+![Sounding-rocket sample replaying at 25×, switching from the free camera to the chase camera](docs/images/demo.gif)
+
+<sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
+GIF's frame rate is not representative of a real GPU.</sub>
+
+> **Status:** early development (M3: playback MVP). Trajectories load from bundled samples or your
+> own CSV/JSON files and replay on the globe.
 
 ## What works today
 
-- 3D globe (CesiumJS) rendered in React, created and destroyed cleanly under React StrictMode
-- Cesium ion world imagery and terrain when a token is configured; OpenStreetMap imagery on the
-  WGS84 ellipsoid without one
-- Render-on-demand (`requestRenderMode`), so the GPU is idle while nothing changes
-- Trajectory data model with zod validation: time, WGS84 latitude/longitude, height above the
-  WGS84 ellipsoid, and optional East-North-Up velocity ([format spec](docs/trajectory-format.md))
-- CSV and JSON parsers with explicit unit suffixes (`alt_ft`, `ve_kn`, `lat_rad`, …) converted to
-  SI, and error messages that point at the file line and column
-- Three small synthetic sample trajectories (sounding rocket, glider, drone survey)
+- **3D globe** (CesiumJS) in React, created and destroyed cleanly under React StrictMode; Cesium
+  ion imagery and terrain with a token, OpenStreetMap imagery without one; render-on-demand
+- **Trajectory playback:** play/pause, restart, timeline scrubber, 0.25×–100× speed, mission
+  elapsed time and UTC readout, driven by the Cesium clock and kept in sync with React state
+- **On the globe:** full path, trailing path behind the vehicle, ground track, and a vertical
+  drop line from the vehicle to the ellipsoid surface
+- **Camera modes:** free, follow (Cesium entity tracking), and chase (behind the vehicle along its
+  horizontal velocity)
+- **Loading:** three bundled synthetic samples, an Open-file button, and drag-and-drop; files are
+  validated and rejected files show every problem with its line and column
+- **Data model:** zod-validated trajectories with explicit unit suffixes (`alt_ft`, `ve_kn`, …)
+  converted to SI, and heights above the WGS84 ellipsoid
+  ([format spec](docs/trajectory-format.md))
 
 ## Planned
 
-- Path, ground track, and playback controls on the globe; file picker and drag-and-drop
 - Coordinate-frame library (geodetic, ECEF, ENU/NED), unit-tested
 - Python 3-DOF simulation service (FastAPI, WebSocket streaming)
 - Engineering dashboard with time-synced charts
@@ -53,6 +63,12 @@ cp .env.example .env.local   # .env.local is git-ignored
 `VITE_` variables are embedded in the browser bundle, so treat the token as public: in the ion
 dashboard, limit it to the default read scopes and restrict its allowed URLs.
 
+## Deployment
+
+Every push to `main` runs [`deploy.yml`](.github/workflows/deploy.yml): tests, a production build
+with `BASE_PATH=/flight-trajectory-viewer/`, and a GitHub Pages deployment. The optional repository
+secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium ion imagery.
+
 ## Scripts
 
 | Command                | What it does                      |
@@ -68,8 +84,8 @@ dashboard, limit it to the default read scopes and restrict its allowed URLs.
 
 | Metric                          | Value                          | Measured at |
 | ------------------------------- | ------------------------------ | ----------- |
-| Unit tests                      | 79 (9 files)                   | M2          |
-| Production JS bundle (minified) | 4,414.67 kB (1,192.96 kB gzip) | M1          |
+| Unit tests                      | 163 (19 files)                 | M3          |
+| Production JS bundle (minified) | 4,549.65 kB (1,233.53 kB gzip) | M3          |
 
 Most of the bundle is CesiumJS; code-splitting is planned for M9.
 
