@@ -3,14 +3,12 @@
  * Values are converted to canonical units (s, deg, m, m/s) by multiplying with the factor.
  */
 
-const DEG_PER_RAD = 180 / Math.PI;
-const M_PER_FT = 0.3048;
-const MPS_PER_KNOT = 1852 / 3600;
+import { DEG_PER_RAD, MPS_PER_KNOT, M_PER_FT, M_PER_KM } from '../geo/units.ts';
 
 const TIME_UNITS = { s: 1, ms: 1e-3, min: 60 };
 const ANGLE_UNITS = { deg: 1, rad: DEG_PER_RAD };
-const LENGTH_UNITS = { m: 1, km: 1000, ft: M_PER_FT };
-const SPEED_UNITS = { mps: 1, kmps: 1000, fps: M_PER_FT, kn: MPS_PER_KNOT };
+const LENGTH_UNITS = { m: 1, km: M_PER_KM, ft: M_PER_FT };
+const SPEED_UNITS = { mps: 1, kmps: M_PER_KM, fps: M_PER_FT, kn: MPS_PER_KNOT };
 
 export const UNIT_FACTORS = {
   t: TIME_UNITS,
