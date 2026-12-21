@@ -33,6 +33,17 @@ export default defineConfig([
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
+    // The coordinate library stays independent of CesiumJS (tests may cross-check against it).
+    files: ['src/geo/**/*.ts'],
+    ignores: ['src/geo/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'cesium', message: 'src/geo must not depend on CesiumJS.' }] },
+      ],
+    },
+  },
+  {
     files: ['**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
