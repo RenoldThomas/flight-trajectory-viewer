@@ -145,6 +145,15 @@ describe('parseCsvTrajectory', () => {
     ]);
   });
 
+  it('reports metadata and sample problems together', () => {
+    const text = ['# name: Mixed', 't_s,lat_deg,lon_deg,alt_m', '0,95,0,0', '1,0,0,0'].join('\n');
+    expect(expectErrors(parseCsvTrajectory(text))).toEqual([
+      'epoch must be an ISO 8601 UTC time such as 2026-06-01T15:00:00Z',
+      'height_reference must be WGS84_ELLIPSOID (height above the WGS84 ellipsoid); mean-sea-level heights are not supported',
+      'line 3, lat_deg: must be between -90 and 90 deg (got 95)',
+    ]);
+  });
+
   it('reports missing metadata', () => {
     const errors = expectErrors(parseCsvTrajectory('t_s,lat_deg,lon_deg,alt_m\n0,0,0,0\n1,0,0,0'));
     expect(errors).toContain('name is required');
