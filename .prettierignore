@@ -3,3 +3,4 @@ coverage
 release
 node_modules
 package-lock.json
+src/trajectory/samples
