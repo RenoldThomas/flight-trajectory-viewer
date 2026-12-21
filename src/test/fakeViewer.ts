@@ -10,7 +10,7 @@ export function makeFakeViewer() {
     clock: new Clock(),
     entities: new EntityCollection(),
     trackedEntity: undefined as unknown,
-    camera: { lookAt: vi.fn(), lookAtTransform: vi.fn() },
+    camera: { lookAt: vi.fn(), lookAtTransform: vi.fn(), viewBoundingSphere: vi.fn() },
     scene: { requestRender: vi.fn() },
     zoomTo: vi.fn(() => Promise.resolve(true)),
     isDestroyed: () => false,
