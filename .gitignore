@@ -18,6 +18,9 @@ test-results/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 
 # os / logs
 .DS_Store
