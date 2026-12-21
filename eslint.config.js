@@ -26,6 +26,13 @@ export default defineConfig([
     },
   },
   {
+    // Cesium's .d.ts declares interface-like types (Property, MaterialProperty, ImageryProvider, …)
+    // as classes that the concrete implementations do not `extend`, so this rule reports every
+    // valid Cesium property assignment. It stays on everywhere else.
+    files: ['src/globe/**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
+  {
     files: ['**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },

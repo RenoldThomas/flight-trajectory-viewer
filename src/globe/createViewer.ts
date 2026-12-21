@@ -36,9 +36,6 @@ export function createViewer(container: HTMLElement, ionToken: string | undefine
   const osmProvider = new OpenStreetMapImageryProvider({ url: OSM_TILE_URL });
   return new Viewer(container, {
     ...BASE_OPTIONS,
-    // Cesium's .d.ts declares UrlTemplateImageryProvider without `extends ImageryProvider`,
-    // although it is one at runtime (this is the pattern in Cesium's own ImageryLayer docs).
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
     baseLayer: new ImageryLayer(osmProvider),
   });
 }
