@@ -219,3 +219,45 @@ select:hover {
   color: #e6edf3;
   font-weight: 600;
 }
+
+.readout {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 1.75rem;
+  z-index: 5;
+  min-width: 15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgb(17 24 35 / 88%);
+  font-size: 0.8rem;
+}
+
+.readout h2 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.readout-site {
+  margin: 0.15rem 0 0.4rem;
+  color: #8b98a9;
+}
+
+.readout dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+}
+
+.readout dt {
+  color: #8b98a9;
+}
+
+.readout dd {
+  margin: 0;
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}

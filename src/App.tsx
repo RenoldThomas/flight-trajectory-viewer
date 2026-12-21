@@ -8,6 +8,7 @@ import { loadSample, loadTrajectoryFile } from './loading/loadTrajectory.ts';
 import { DEFAULT_SAMPLE_ID } from './loading/samples.ts';
 import { PlaybackControls } from './playback/PlaybackControls.tsx';
 import { useAppStore } from './playback/store.ts';
+import { LaunchSiteReadout } from './telemetry/LaunchSiteReadout.tsx';
 
 export function App() {
   useEffect(() => {
@@ -31,6 +32,7 @@ export function App() {
             <TrajectoryScene />
           </GlobeViewer>
           <LoadStatus />
+          <LaunchSiteReadout />
         </main>
       </DropZone>
       <PlaybackControls />
