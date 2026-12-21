@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# build and test output
+dist/
+release/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# environment files (only the example is committed)
+.env*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# os / logs
+.DS_Store
+*.log
