@@ -29,13 +29,27 @@ export function chaseHeading(
 
 /** Chase distance in metres: ~3% of the trajectory's extent, kept between 60 m and 15 km. */
 export function chaseRange(trajectory: Trajectory): number {
-  const lats = trajectory.samples.map((s) => s.lat);
-  const lons = trajectory.samples.map((s) => s.lon);
-  const alts = trajectory.samples.map((s) => s.alt);
-  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
-  const meanLat = lats.reduce((sum, v) => sum + v, 0) / lats.length;
-  const north = span(lats) * METERS_PER_DEGREE;
-  const east = span(lons) * METERS_PER_DEGREE * Math.cos(CesiumMath.toRadians(meanLat));
-  const extent = Math.hypot(north, east, span(alts));
+  // One pass with plain comparisons: Math.max(...values) passes one argument per sample and
+  // overflows the call stack for large trajectories (about 100k+ samples in V8).
+  let minLat = Infinity,
+    maxLat = -Infinity,
+    minLon = Infinity,
+    maxLon = -Infinity;
+  let minAlt = Infinity,
+    maxAlt = -Infinity,
+    latSum = 0;
+  for (const { lat, lon, alt } of trajectory.samples) {
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (alt < minAlt) minAlt = alt;
+    if (alt > maxAlt) maxAlt = alt;
+    latSum += lat;
+  }
+  const meanLat = latSum / trajectory.samples.length;
+  const north = (maxLat - minLat) * METERS_PER_DEGREE;
+  const east = (maxLon - minLon) * METERS_PER_DEGREE * Math.cos(CesiumMath.toRadians(meanLat));
+  const extent = Math.hypot(north, east, maxAlt - minAlt);
   return Math.min(15_000, Math.max(60, extent * 0.03));
 }

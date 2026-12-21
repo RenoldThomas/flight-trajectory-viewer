@@ -1,6 +1,7 @@
 import { Cartesian3, Matrix4, Transforms } from 'cesium';
 import { describe, expect, it } from 'vitest';
 import { makeTrajectory } from '../test/fixtures.ts';
+import { LIMITS } from '../trajectory/model.ts';
 import { chaseHeading, chaseRange } from './chaseCamera.ts';
 
 /** Builds an ECEF velocity from East/North/Up components at `position`. */
@@ -58,5 +59,16 @@ describe('chaseRange', () => {
       ],
     });
     expect(chaseRange(huge)).toBe(15_000);
+  });
+
+  it('handles a trajectory at the 1,000,000-sample limit', () => {
+    // Regression: Math.max(...values) overflowed the call stack here.
+    const samples = Array.from({ length: LIMITS.maxSamples }, (_, i) => ({
+      t: i,
+      lat: 0,
+      lon: 0,
+      alt: i === LIMITS.maxSamples - 1 ? 100_000 : 0,
+    }));
+    expect(chaseRange(makeTrajectory({ samples }))).toBeCloseTo(3000, 6);
   });
 });
