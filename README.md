@@ -3,8 +3,8 @@
 [![CI](https://github.com/RenoldThomas/flight-trajectory-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/RenoldThomas/flight-trajectory-viewer/actions/workflows/ci.yml)
 
 A TypeScript + React app for replaying flight trajectories of generic vehicles (sounding rocket,
-glider, drone-style) on a 3D CesiumJS globe. An engineering dashboard and a Python point-mass
-simulation service are planned (see below).
+glider, drone-style) on a 3D CesiumJS globe, plus a Python point-mass simulation service that
+produces trajectories in the same format. An engineering dashboard is planned (see below).
 
 **Live demo:** <https://renoldthomas.github.io/flight-trajectory-viewer/>
 
@@ -13,8 +13,9 @@ simulation service are planned (see below).
 <sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
 GIF's frame rate is not representative of a real GPU.</sub>
 
-> **Status:** early development (M4: coordinate frames). Trajectories load from bundled samples or
-> your own CSV/JSON files and replay on the globe with a launch-site-relative position readout.
+> **Status:** early development (M5: simulation service). Trajectories load from bundled samples or
+> your own CSV/JSON files and replay on the globe. The simulation service runs locally and is not
+> yet connected to the web app (M6).
 
 ## What works today
 
@@ -34,13 +35,20 @@ GIF's frame rate is not representative of a real GPU.</sub>
   ([frames and accuracy](docs/coordinate-frames.md))
 - **Launch-site readout:** live East/North/Up position, ground range, bearing, and height
   relative to the first sample
+- **Simulation service** (`sim/`, Python, FastAPI): 3-DOF point mass with RK4, inverse-square
+  gravity, 1976 standard atmosphere, Mach-dependent drag, thrust with mass depletion, constant
+  wind; `POST /simulate`, `WS /stream`, `GET /health`; verified against the Kepler closed form, an
+  energy-conservation check, RK4 order, and a golden file
+  ([model and API](docs/simulation.md))
+- **Shared test vectors:** one CesiumJS-generated file checks both the TypeScript and Python
+  coordinate code
 - **Data model:** zod-validated trajectories with explicit unit suffixes (`alt_ft`, `ve_kn`, …)
   converted to SI, and heights above the WGS84 ellipsoid
   ([format spec](docs/trajectory-format.md))
 
 ## Planned
 
-- Python 3-DOF simulation service (FastAPI, WebSocket streaming)
+- Run simulations from the web app, with live WebSocket streaming
 - Engineering dashboard with time-synced charts
 - Electron desktop build for macOS
 
@@ -68,6 +76,17 @@ cp .env.example .env.local   # .env.local is git-ignored
 `VITE_` variables are embedded in the browser bundle, so treat the token as public: in the ion
 dashboard, limit it to the default read scopes and restrict its allowed URLs.
 
+### Optional: simulation service
+
+Requires Python 3.12 or newer. See [docs/simulation.md](docs/simulation.md).
+
+```bash
+cd sim
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/uvicorn flightsim.api:app --reload --port 8000   # API docs at /docs
+```
+
 ## Deployment
 
 Every push to `main` runs [`deploy.yml`](.github/workflows/deploy.yml): tests, a production build
@@ -76,23 +95,30 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 
 ## Scripts
 
-| Command                | What it does                      |
-| ---------------------- | --------------------------------- |
-| `npm run dev`          | Start the Vite dev server         |
-| `npm run build`        | Typecheck and build to `dist/`    |
-| `npm test`             | Run unit tests (Vitest)           |
-| `npm run lint`         | ESLint with type-aware rules      |
-| `npm run typecheck`    | TypeScript project build, no emit |
-| `npm run format:check` | Prettier check                    |
+| Command                | What it does                                            |
+| ---------------------- | ------------------------------------------------------- |
+| `npm run dev`          | Start the Vite dev server                               |
+| `npm run build`        | Typecheck and build to `dist/`                          |
+| `npm test`             | Run unit tests (Vitest)                                 |
+| `npm run lint`         | ESLint with type-aware rules                            |
+| `npm run typecheck`    | TypeScript project build, no emit                       |
+| `npm run format:check` | Prettier check                                          |
+| `npm run test-vectors` | Regenerate shared coordinate test vectors with CesiumJS |
 
 ## Measured numbers
 
-| Metric                                         | Value                          | Measured at |
-| ---------------------------------------------- | ------------------------------ | ----------- |
-| Unit tests                                     | 243 (26 files)                 | M4          |
-| Production JS bundle (minified)                | 4,553.46 kB (1,235.08 kB gzip) | M4          |
-| Geodetic ↔ ECEF round trip, 10,000 random pts  | < 1 mm                         | M4          |
-| Spherical range vs ellipsoidal geodesic, worst | 0.55% (5,000 random pairs)     | M4          |
+| Metric                                          | Value                          | Measured at |
+| ----------------------------------------------- | ------------------------------ | ----------- |
+| Unit tests, web (Vitest)                        | 270 (27 files)                 | M5          |
+| Unit tests, simulation service (pytest)         | 65 (6 files)                   | M5          |
+| Production JS bundle (minified)                 | 4,553.46 kB (1,235.08 kB gzip) | M5          |
+| Geodetic ↔ ECEF round trip, 10,000 random pts   | < 1 mm                         | M4          |
+| Spherical range vs ellipsoidal geodesic, worst  | 0.55% (5,000 random pairs)     | M4          |
+| Sim vs Kepler closed form (vacuum, 2 km/s)      | apogee 0.003 mm, range 0.06 mm | M5          |
+| Sim energy drift, no drag or thrust (dt 0.1 s)  | 2.5e-15 relative               | M5          |
+| RK4 observed convergence order                  | 4.06–4.20                      | M5          |
+| Default scenario: apogee / range / flight time  | 124.7 km / 82.1 km / 356.8 s   | M5          |
+| Default scenario run time (dt 0.02 s, Apple M5) | 0.58 s                         | M5          |
 
 Most of the bundle is CesiumJS; code-splitting is planned for M9.
 
