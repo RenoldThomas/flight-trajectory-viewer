@@ -1,0 +1,8 @@
+{
+ "scenario": {
+  "numerics": {
+   "output_interval_s": 5
+  }
+ },
+ "batch_size": 10
+}
