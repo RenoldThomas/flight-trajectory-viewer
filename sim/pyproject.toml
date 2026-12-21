@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flightsim"
+version = "0.3.0"
+description = "3-DOF point-mass flight simulator for generic vehicles, served over HTTP and WebSocket."
+license = "MIT"
+requires-python = ">=3.12"  # numpy 2.5 requires Python 3.12+
+dependencies = [
+  "fastapi==0.168.4",
+  "uvicorn[standard]==0.58.0",
+  "numpy==2.5.5",
+  "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "httpx2==2.18.1",  # Starlette's TestClient uses httpx2 (classic httpx is deprecated there)
+  "ruff==0.17.8",
+  "mypy==2.5.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flightsim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "NPY"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+packages = ["flightsim"]
+mypy_path = "src"
