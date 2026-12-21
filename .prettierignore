@@ -4,3 +4,9 @@ release
 node_modules
 package-lock.json
 src/trajectory/samples
+test-vectors
+sim/.venv
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+sim/tests/golden
