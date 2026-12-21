@@ -43,3 +43,22 @@ body,
   position: absolute;
   inset: 0;
 }
+
+.load-errors {
+  border: 1px solid #f85149;
+  border-radius: 6px;
+  background: #2d1214;
+  color: #ffdcd7;
+  padding: 0.75rem 1rem;
+}
+
+.load-errors-title {
+  margin: 0 0 0.25rem;
+}
+
+.load-errors ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
