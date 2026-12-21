@@ -47,3 +47,30 @@ jobs:
       - run: ruff format --check src tests scripts
       - run: mypy
       - run: pytest
+
+  integration:
+    name: Web client against the real simulation service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: sim/pyproject.toml
+      - run: npm ci
+      - run: python -m pip install -e "sim[dev]"
+      - name: Start the service
+        working-directory: sim
+        run: |
+          uvicorn flightsim.api:app --port 8000 --log-level warning &
+          for i in $(seq 1 50); do curl -sf http://127.0.0.1:8000/health && exit 0; sleep 0.2; done
+          echo "service did not start" >&2
+          exit 1
+      - run: npx vitest run src/simulation/integration.test.ts
+        env:
+          VITE_SIM_INTEGRATION_URL: http://127.0.0.1:8000
