@@ -1,0 +1,214 @@
+{
+  "description": "Coordinate conversions computed with CesiumJS (WGS84). Degrees, metres. ENU references are on the ellipsoid (height 0), where Cesium and the standard geodetic ENU definition agree exactly.",
+  "generator": "scripts/generate-test-vectors.js",
+  "geodetic_ecef": [
+    {
+      "name": "equator, prime meridian",
+      "lat": 0,
+      "lon": 0,
+      "height": 0,
+      "ecef": [
+        6378137,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "north pole",
+      "lat": 90,
+      "lon": 0,
+      "height": 0,
+      "ecef": [
+        3.9186209248144716e-10,
+        0,
+        6356752.314245179
+      ]
+    },
+    {
+      "name": "south pole, 1 km up",
+      "lat": -90,
+      "lon": 0,
+      "height": 1000,
+      "ecef": [
+        3.919233248214045e-10,
+        0,
+        -6357752.314245179
+      ]
+    },
+    {
+      "name": "coastal launch site",
+      "lat": 37.8402,
+      "lon": -75.4788,
+      "height": 0,
+      "ecef": [
+        1264555.4919449321,
+        -4882220.282943234,
+        3891451.815334837
+      ]
+    },
+    {
+      "name": "Pittsburgh, 300 m",
+      "lat": 40.4406,
+      "lon": -79.9959,
+      "height": 300,
+      "ecef": [
+        844506.208514391,
+        -4787429.40040986,
+        4115536.633602267
+      ]
+    },
+    {
+      "name": "Sydney, sea level",
+      "lat": -33.8688,
+      "lon": 151.2093,
+      "height": 0,
+      "ecef": [
+        -4646051.272064735,
+        2553206.342219287,
+        -3534372.3879135177
+      ]
+    },
+    {
+      "name": "antimeridian",
+      "lat": 10,
+      "lon": 180,
+      "height": 0,
+      "ecef": [
+        -6281872.829603454,
+        7.693075453424596e-10,
+        1100248.5477353616
+      ]
+    },
+    {
+      "name": "Dead Sea depth",
+      "lat": 31.5,
+      "lon": 35.5,
+      "height": -430,
+      "ecef": [
+        4431121.2175243255,
+        3160688.04747144,
+        3313062.3431777004
+      ]
+    },
+    {
+      "name": "Kármán line",
+      "lat": 45,
+      "lon": -120,
+      "height": 100000,
+      "ecef": [
+        -2294150.7784837917,
+        -3973585.7085576225,
+        4558059.086984574
+      ]
+    },
+    {
+      "name": "low orbit altitude",
+      "lat": -60,
+      "lon": 60,
+      "height": 400000,
+      "ecef": [
+        1698552.2934619742,
+        2941978.8715887805,
+        -5846887.295452414
+      ]
+    },
+    {
+      "name": "high latitude",
+      "lat": 89.9,
+      "lon": -45,
+      "height": 5000,
+      "ecef": [
+        7904.123613182116,
+        -7904.123613182116,
+        6361742.55949388
+      ]
+    }
+  ],
+  "enu": [
+    {
+      "reference": {
+        "lat": 37.8402,
+        "lon": -75.4788,
+        "height": 0
+      },
+      "point": {
+        "lat": 37.9,
+        "lon": -75.3,
+        "height": 120000
+      },
+      "enu": [
+        16021.213868978666,
+        6778.021489739418,
+        119976.72907739133
+      ]
+    },
+    {
+      "reference": {
+        "lat": 40.4406,
+        "lon": -79.9959,
+        "height": 0
+      },
+      "point": {
+        "lat": 40.4361,
+        "lon": -79.9442,
+        "height": 337
+      },
+      "enu": [
+        4386.879726680694,
+        -498.43643516441807,
+        335.4740349240601
+      ]
+    },
+    {
+      "reference": {
+        "lat": -33.8688,
+        "lon": 151.2093,
+        "height": 0
+      },
+      "point": {
+        "lat": -34,
+        "lon": 151,
+        "height": 10000
+      },
+      "enu": [
+        -19366.37718826905,
+        -14595.460499262903,
+        9953.941306304187
+      ]
+    },
+    {
+      "reference": {
+        "lat": 0,
+        "lon": 179.9,
+        "height": 0
+      },
+      "point": {
+        "lat": 0.1,
+        "lon": -179.9,
+        "height": 50
+      },
+      "enu": [
+        22263.9937950718,
+        11057.509347512885,
+        1.4924611486494541
+      ]
+    },
+    {
+      "reference": {
+        "lat": 89,
+        "lon": 0,
+        "height": 0
+      },
+      "point": {
+        "lat": 89.5,
+        "lon": 90,
+        "height": 2000
+      },
+      "enu": [
+        55863.71969038564,
+        111718.84508387413,
+        781.2909330874681
+      ]
+    }
+  ]
+}
