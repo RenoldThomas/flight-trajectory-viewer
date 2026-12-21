@@ -18,5 +18,28 @@ body,
 }
 
 .app {
-  padding: 1.5rem;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.app-header {
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #1f2937;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.app-main {
+  position: relative;
+  min-height: 0;
+}
+
+.globe {
+  position: absolute;
+  inset: 0;
 }

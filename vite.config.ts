@@ -1,9 +1,38 @@
 import react from '@vitejs/plugin-react';
+import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { defineConfig } from 'vitest/config';
+
+// Site base path. M3 switches this to the GitHub Pages sub-path.
+const base = '/';
+
+// CesiumJS loads Workers, Assets, Widgets and ThirdParty files at runtime, so they are
+// copied to <outDir>/cesium/ and Cesium is told where to find them via CESIUM_BASE_URL.
+// Setup follows https://github.com/CesiumGS/cesium-vite-example
+const cesiumSource = 'node_modules/cesium/Build/Cesium';
+const cesiumDir = 'cesium';
+const cesiumRuntimeDirs = ['Workers', 'Assets', 'Widgets', 'ThirdParty'];
 
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  base,
+  define: {
+    CESIUM_BASE_URL: JSON.stringify(`${base}${cesiumDir}`),
+  },
+  plugins: [
+    react(),
+    viteStaticCopy({
+      targets: cesiumRuntimeDirs.map((dir) => ({
+        src: `${cesiumSource}/${dir}`,
+        dest: cesiumDir,
+        // v4 preserves source paths; strip "node_modules/cesium/Build/Cesium".
+        rename: { stripBase: 4 },
+      })),
+    }),
+  ],
+  build: {
+    // CesiumJS alone is several MB minified; code-splitting is revisited in M9.
+    chunkSizeWarningLimit: 6000,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
