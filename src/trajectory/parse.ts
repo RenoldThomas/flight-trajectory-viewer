@@ -127,6 +127,11 @@ export function parseJsonTrajectory(text: string): ParseResult {
     const detail = error instanceof Error ? error.message : String(error);
     return { ok: false, errors: [`The file is not valid JSON: ${detail}`] };
   }
+  return parseTrajectoryJson(json);
+}
+
+/** Validates an already-decoded `flight-trajectory/v1` object, e.g. from an API response. */
+export function parseTrajectoryJson(json: unknown): ParseResult {
   const file = JsonFileSchema.safeParse(json);
   if (!file.success) {
     return {

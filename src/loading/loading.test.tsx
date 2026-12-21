@@ -5,7 +5,12 @@ import { initialAppState, useAppStore } from '../playback/store.ts';
 import { DropZone } from './DropZone.tsx';
 import { LoadStatus } from './LoadStatus.tsx';
 import { TrajectoryLoader } from './TrajectoryLoader.tsx';
-import { MAX_FILE_BYTES, loadSample, readTrajectoryFile } from './loadTrajectory.ts';
+import {
+  MAX_FILE_BYTES,
+  loadSample,
+  loadTrajectoryFile,
+  readTrajectoryFile,
+} from './loadTrajectory.ts';
 import { SAMPLES } from './samples.ts';
 
 const store = () => useAppStore.getState();
@@ -55,9 +60,10 @@ describe('loading trajectories', () => {
     const { user } = renderLoaderUi();
     await user.upload(screen.getByLabelText('Trajectory file'), csvFile(VALID_CSV));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Ignoring column "mach" (not a recognized quantity)',
-    );
+    // The status reads "Reading flight.csv…" first, then shows the warnings.
+    expect(
+      await screen.findByText('Ignoring column "mach" (not a recognized quantity)'),
+    ).toBeInTheDocument();
     expect(store().loaded?.trajectory.name).toBe('Uploaded flight');
     expect(screen.getByRole('combobox', { name: 'Sample' })).toHaveValue('');
   });
@@ -79,12 +85,28 @@ describe('loading trajectories', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('shows which file is being read until parsing finishes', async () => {
+    const pending = loadTrajectoryFile(csvFile(VALID_CSV, 'slow.csv'));
+    render(<LoadStatus />);
+    expect(screen.getByRole('status')).toHaveTextContent('Reading slow.csv…');
+    await pending;
+    expect(store().pendingLoad).toBeNull();
+    expect(await screen.findByText(/Ignoring column "mach"/)).toBeInTheDocument();
+  });
+
+  it('keeps the newest load when an older file finishes later', async () => {
+    const older = loadTrajectoryFile(csvFile(VALID_CSV, 'older.csv'));
+    loadSample('glider');
+    await older;
+    expect(store().loaded?.sourceName).toBe('glider.csv');
+  });
+
   it('refuses files over the size limit without reading them', async () => {
     const file = csvFile('x', 'huge.csv');
     Object.defineProperty(file, 'size', { value: MAX_FILE_BYTES + 1 });
     const text = vi.spyOn(file, 'text');
     const result = await readTrajectoryFile(file);
-    expect(result).toEqual({ ok: false, errors: ['"huge.csv" is 50.0 MB; the limit is 50 MB'] });
+    expect(result).toEqual({ ok: false, errors: ['"huge.csv" is 100.0 MB; the limit is 100 MB'] });
     expect(text).not.toHaveBeenCalled();
   });
 });
