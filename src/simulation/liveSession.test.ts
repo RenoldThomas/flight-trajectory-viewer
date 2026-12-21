@@ -242,6 +242,49 @@ describe('LiveSession', () => {
   });
 });
 
+describe('LiveSession connect timeout', () => {
+  /** A socket that never opens, like one aimed at a host that drops packets. */
+  class HangingSocket extends EventTarget {
+    readyState: number = WebSocket.CONNECTING;
+    closed = false;
+    send(): void {
+      throw new Error('not open');
+    }
+    close(): void {
+      this.closed = true;
+      this.readyState = WebSocket.CLOSED;
+    }
+  }
+
+  it('gives up on a socket that never opens and retries', async () => {
+    const sockets: HangingSocket[] = [];
+    const events = await run({
+      connectTimeoutMs: 5,
+      backoff: { baseMs: 1, maxMs: 1, maxRetries: 2 },
+      createSocket: () => {
+        const socket = new HangingSocket();
+        sockets.push(socket);
+        return socket as unknown as WebSocket;
+      },
+    });
+    expect(sockets).toHaveLength(3);
+    expect(sockets.every((s) => s.closed)).toBe(true);
+    expect(statuses(events)).toEqual([
+      'connecting',
+      'reconnecting#1',
+      'connecting#1',
+      'reconnecting#2',
+      'connecting#2',
+      'failed#2',
+    ]);
+    expect(events.at(-2)).toMatchObject({
+      error: {
+        message: `Lost the connection to ${STREAM_URL} (no connection within 0.005 s) and 2 reconnects failed`,
+      },
+    });
+  });
+});
+
 describe('backoffDelay', () => {
   it('doubles from the base, caps, and jitters into [0.5, 1) of that', () => {
     const at = (retry: number, r: number) => backoffDelay(retry, DEFAULT_BACKOFF, () => r);

@@ -38,6 +38,12 @@ export interface BackoffOptions {
 
 export const DEFAULT_BACKOFF: BackoffOptions = { baseMs: 500, maxMs: 8_000, maxRetries: 5 };
 
+/**
+ * A socket that has not opened by then counts as a failed attempt. Without this, a host that
+ * drops packets leaves the session "connecting" until the browser's own TCP timeout.
+ */
+export const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
+
 /** Close code for a policy violation; the service uses it for an invalid scenario. */
 export const CLOSE_POLICY_VIOLATION = 1008;
 
@@ -59,6 +65,7 @@ export interface LiveSessionOptions {
   request: StreamRequest;
   onEvent: (event: LiveSessionEvent) => void;
   backoff?: BackoffOptions;
+  connectTimeoutMs?: number;
   /** Injection points for tests. */
   createSocket?: (url: string) => WebSocket;
   schedule?: (callback: () => void, ms: number) => () => void;
@@ -84,6 +91,7 @@ export class LiveSession {
   constructor(options: LiveSessionOptions) {
     this.options = {
       backoff: DEFAULT_BACKOFF,
+      connectTimeoutMs: DEFAULT_CONNECT_TIMEOUT_MS,
       createSocket: (url) => new WebSocket(url),
       schedule: defaultSchedule,
       random: Math.random,
@@ -125,13 +133,22 @@ export class LiveSession {
       return;
     }
     this.socket = socket;
+    const cancelConnectTimeout = this.options.schedule(() => {
+      if (socket !== this.socket || socket.readyState !== WebSocket.CONNECTING) return;
+      this.socket = undefined; // ignore whatever this socket reports from now on
+      socket.close();
+      const seconds = String(this.options.connectTimeoutMs / 1000);
+      this.scheduleReconnect(`no connection within ${seconds} s`);
+    }, this.options.connectTimeoutMs);
     socket.addEventListener('open', () => {
+      cancelConnectTimeout();
       socket.send(JSON.stringify(this.options.request));
     });
     socket.addEventListener('message', (event: MessageEvent) => {
       if (socket === this.socket) this.handleMessage(event.data);
     });
     socket.addEventListener('close', (event: CloseEvent) => {
+      cancelConnectTimeout();
       if (socket === this.socket) this.handleClose(event.code);
     });
   }
@@ -205,15 +222,15 @@ export class LiveSession {
       });
       return;
     }
-    this.scheduleReconnect(code);
+    this.scheduleReconnect(`close code ${String(code)}`);
   }
 
-  private scheduleReconnect(code: number): void {
+  private scheduleReconnect(why: string): void {
     const { backoff, random, schedule } = this.options;
     if (this.retries >= backoff.maxRetries) {
       this.fail({
         kind: 'network',
-        message: `Lost the connection to ${this.options.url} (close code ${String(code)}) and ${String(backoff.maxRetries)} reconnects failed`,
+        message: `Lost the connection to ${this.options.url} (${why}) and ${String(backoff.maxRetries)} reconnects failed`,
       });
       return;
     }
