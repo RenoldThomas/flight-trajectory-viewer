@@ -1,13 +1,18 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
+import { initialAppState, useAppStore } from './playback/store.ts';
 
-// The globe has its own tests; here it is a stub so App tests do not need Cesium.
+// The globe has its own tests; here it is a stub so App tests do not need Cesium or WebGL.
 vi.mock('./globe/GlobeViewer.tsx', () => ({
   GlobeViewer: () => <div role="region" aria-label="3D globe" />,
 }));
 
 describe('App', () => {
+  beforeEach(() => {
+    useAppStore.setState(initialAppState);
+  });
+
   it('renders the app title as the main heading', () => {
     render(<App />);
     expect(
@@ -18,5 +23,12 @@ describe('App', () => {
   it('renders the globe', () => {
     render(<App />);
     expect(screen.getByRole('region', { name: '3D globe' })).toBeInTheDocument();
+  });
+
+  it('starts with the sounding rocket sample loaded and paused', () => {
+    render(<App />);
+    expect(screen.getByText('Sounding rocket (synthetic)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Sample' })).toHaveValue('sounding-rocket');
   });
 });
