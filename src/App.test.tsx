@@ -31,4 +31,11 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Sample' })).toHaveValue('sounding-rocket');
   });
+
+  it('shows the position relative to the launch site', () => {
+    render(<App />);
+    expect(
+      screen.getByRole('region', { name: 'Position relative to launch site' }),
+    ).toHaveTextContent('37.84020° N, 75.47880° W');
+  });
 });

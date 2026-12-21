@@ -13,8 +13,8 @@ simulation service are planned (see below).
 <sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
 GIF's frame rate is not representative of a real GPU.</sub>
 
-> **Status:** early development (M3: playback MVP). Trajectories load from bundled samples or your
-> own CSV/JSON files and replay on the globe.
+> **Status:** early development (M4: coordinate frames). Trajectories load from bundled samples or
+> your own CSV/JSON files and replay on the globe with a launch-site-relative position readout.
 
 ## What works today
 
@@ -28,13 +28,18 @@ GIF's frame rate is not representative of a real GPU.</sub>
   horizontal velocity)
 - **Loading:** three bundled synthetic samples, an Open-file button, and drag-and-drop; files are
   validated and rejected files show every problem with its line and column
+- **Coordinate-frame library** (pure TypeScript, no Cesium dependency): WGS84 geodetic ↔ ECEF ↔
+  ENU/NED, velocity rotation, great-circle range and bearing, unit conversions; tested with
+  reference points, random round trips (< 1 mm), and cross-checks against CesiumJS
+  ([frames and accuracy](docs/coordinate-frames.md))
+- **Launch-site readout:** live East/North/Up position, ground range, bearing, and height
+  relative to the first sample
 - **Data model:** zod-validated trajectories with explicit unit suffixes (`alt_ft`, `ve_kn`, …)
   converted to SI, and heights above the WGS84 ellipsoid
   ([format spec](docs/trajectory-format.md))
 
 ## Planned
 
-- Coordinate-frame library (geodetic, ECEF, ENU/NED), unit-tested
 - Python 3-DOF simulation service (FastAPI, WebSocket streaming)
 - Engineering dashboard with time-synced charts
 - Electron desktop build for macOS
@@ -82,10 +87,12 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 
 ## Measured numbers
 
-| Metric                          | Value                          | Measured at |
-| ------------------------------- | ------------------------------ | ----------- |
-| Unit tests                      | 163 (19 files)                 | M3          |
-| Production JS bundle (minified) | 4,549.65 kB (1,233.53 kB gzip) | M3          |
+| Metric                                         | Value                          | Measured at |
+| ---------------------------------------------- | ------------------------------ | ----------- |
+| Unit tests                                     | 243 (26 files)                 | M4          |
+| Production JS bundle (minified)                | 4,553.46 kB (1,235.08 kB gzip) | M4          |
+| Geodetic ↔ ECEF round trip, 10,000 random pts  | < 1 mm                         | M4          |
+| Spherical range vs ellipsoidal geodesic, worst | 0.55% (5,000 random pairs)     | M4          |
 
 Most of the bundle is CesiumJS; code-splitting is planned for M9.
 
