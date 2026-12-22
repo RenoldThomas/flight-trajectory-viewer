@@ -14,6 +14,9 @@ export default defineConfig([
     'coverage',
     'release',
     'node_modules',
+    'playwright-report',
+    'test-results',
+    'perf-data',
     '**/.venv',
   ]),
   {
@@ -61,6 +64,11 @@ export default defineConfig([
     files: ['**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Node script whose page.evaluate() callbacks run in the browser.
+    files: ['scripts/measure-performance.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   prettier,
 ]);

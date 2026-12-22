@@ -10,8 +10,12 @@ import { installSimServer } from './test/simServer.ts';
 installSimServer();
 
 // The globe has its own tests; here it is a stub so App tests do not need Cesium or WebGL.
+const globe = vi.hoisted(() => ({ failWith: null as Error | null }));
 vi.mock('./globe/GlobeViewer.tsx', () => ({
-  GlobeViewer: () => <div role="region" aria-label="3D globe" />,
+  GlobeViewer: () => {
+    if (globe.failWith) throw globe.failWith;
+    return <div role="region" aria-label="3D globe" />;
+  },
 }));
 
 describe('App', () => {
@@ -19,6 +23,19 @@ describe('App', () => {
     useAppStore.setState(initialAppState);
     useSimStore.setState(initialSimState);
     useDashboardStore.setState(initialDashboardState);
+    globe.failWith = null;
+  });
+
+  it('keeps playback and the dashboard when the globe cannot start', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    globe.failWith = new Error('WebGL is not supported');
+    render(<App />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The 3D globe stopped working. WebGL is not supported',
+    );
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: /^Telemetry/ })).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
   });
 
   it('opens and closes the simulation panel', async () => {

@@ -14,7 +14,7 @@ with charts synced to playback, and a minimal macOS desktop build (Electron).
 <sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
 GIF's frame rate is not representative of a real GPU.</sub>
 
-> **Status:** early development (M8: desktop build). Trajectories load from bundled samples,
+> **Status:** early development (M9: quality pass). Trajectories load from bundled samples,
 > your own CSV/JSON files, or the local simulation service, and replay on the globe with charts,
 > in the browser or a macOS app.
 
@@ -47,6 +47,15 @@ GIF's frame rate is not representative of a real GPU.</sub>
   `invoke`/`handle` IPC, served from a custom `app://` scheme with a Content-Security-Policy, and
   security fuses flipped. Unsigned (ad-hoc), not notarized
   ([security, checks, and Gatekeeper](docs/desktop.md))
+- **Quality checks:** coverage thresholds of 80% per library module (web and Python), Playwright
+  end-to-end tests on the production build (load a sample and play it, keyboard-only playback,
+  scrubbing and event seeking, and an axe WCAG 2.2 AA scan of the viewer and the scenario panel),
+  and error boundaries so a failing globe, dashboard or simulation panel leaves the rest of the app
+  working
+- **Performance, measured:** a 100,000-sample trajectory loads in about 0.2 s and plays at the
+  display's 120 fps on an Apple M5; 1,000,000 samples also plays at 120 fps after a 1.6 s load
+  ([method and numbers](docs/performance.md)). Design decisions are recorded as
+  [ADRs](docs/adr/README.md)
 - **Coordinate-frame library** (pure TypeScript, no Cesium dependency): WGS84 geodetic ↔ ECEF ↔
   ENU/NED, velocity rotation, great-circle range and bearing, unit conversions; tested with
   reference points, random round trips (< 1 mm), and cross-checks against CesiumJS
@@ -127,6 +136,9 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | `npm run dev`          | Start the Vite dev server                               |
 | `npm run build`        | Typecheck and build to `dist/`                          |
 | `npm test`             | Run unit tests (Vitest)                                 |
+| `npm run coverage`     | Unit tests with coverage and per-module thresholds      |
+| `npm run e2e`          | Build, serve, and run the Playwright tests              |
+| `npm run perf:data`    | Generate a large trajectory for `docs/performance.md`   |
 | `npm run lint`         | ESLint with type-aware rules                            |
 | `npm run typecheck`    | TypeScript project build, no emit                       |
 | `npm run format:check` | Prettier check                                          |
@@ -134,14 +146,21 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | `npm run desktop`      | Build the desktop app and run it with Electron          |
 | `npm run dist:mac`     | Package the macOS app into `release/`                   |
 
+`npm run e2e` needs Playwright's Chromium once: `npx playwright install chromium`.
+
 ## Measured numbers
 
 | Metric                                                                   | Value                          | Measured at |
 | ------------------------------------------------------------------------ | ------------------------------ | ----------- |
-| Unit tests, web (Vitest)                                                 | 410 (39 files)                 | M8          |
+| Unit tests, web (Vitest)                                                 | 419 (40 files)                 | M9          |
+| End-to-end tests (Playwright: smoke, keyboard, axe)                      | 4 (3 files)                    | M9          |
+| Coverage, web (statements / branches, all measured files)                | 95.4% / 84.5%                  | M9          |
+| Coverage, simulation service (statements and branches)                   | 96.4%                          | M9          |
+| axe WCAG 2.2 AA violations (viewer, scenario panel)                      | 0                              | M9          |
 | Integration tests, web client vs real service                            | 4 (CI job `integration`)       | M6          |
 | Unit tests, simulation service (pytest)                                  | 75 (8 files)                   | M7          |
-| Production JS bundle (minified)                                          | 4,650.78 kB (1,273.28 kB gzip) | M8          |
+| Production JS, main page (minified)                                      | 4,647.39 kB (1,274.60 kB gzip) | M9          |
+| … of which app code, the only chunk an app-only redeploy changes         | 95.68 kB (33.99 kB gzip)       | M9          |
 | Parse worker bundle (minified)                                           | 97.37 kB                       | M6          |
 | Geodetic ↔ ECEF round trip, 10,000 random pts                            | < 1 mm                         | M4          |
 | Spherical range vs ellipsoidal geodesic, worst                           | 0.55% (5,000 random pairs)     | M4          |
@@ -159,8 +178,12 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | 1M-sample CSV with dashboard, longest main-thread block                  | 285–338 ms (5 runs)            | M7          |
 | Desktop app: DMG / app bundle / app.asar (arm64)                         | 125.2 MB / 269 MB / 11.9 MB    | M8          |
 | Desktop app (unpackaged): 1M-sample CSV via native dialog, to loaded     | 1.36 s (1 run)                 | M8          |
+| 100k-sample trajectory, file to charts drawn (Apple M5 GPU)              | 203–210 ms, no long tasks      | M9          |
+| Playback, 100k / 1M samples (Apple M5 GPU, 120 Hz display)               | 120 fps / 120 fps              | M9          |
+| Main-thread time per frame during 1M-sample playback, before / after fix | 21.8 ms / 2.2 ms               | M9          |
 
-Most of the bundle is CesiumJS; code-splitting is planned for M9.
+Most of the JavaScript is CesiumJS, now in its own chunk; [docs/performance.md](docs/performance.md)
+has the M9 method, both renderers (GPU and software WebGL), and the fix behind the last row.
 
 The M6 browser numbers come from the production build in headless Chrome with software WebGL on an
 Apple M5, with two runs per mode for the file loads. With the worker, a load takes slightly longer

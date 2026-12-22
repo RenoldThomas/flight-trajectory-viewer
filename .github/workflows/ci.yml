@@ -26,8 +26,37 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run coverage # tests, with per-file thresholds on library code
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-web
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright, axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      # The config builds the app with the Pages base path and serves it with vite preview.
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
   sim:
     name: Simulation service (ruff, mypy, pytest)
@@ -46,7 +75,14 @@ jobs:
       - run: ruff check src tests scripts
       - run: ruff format --check src tests scripts
       - run: mypy
-      - run: pytest
+      - run: pytest --cov --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-sim
+          path: sim/coverage.xml
+          if-no-files-found: ignore
+          retention-days: 14
 
   integration:
     name: Web client against the real simulation service

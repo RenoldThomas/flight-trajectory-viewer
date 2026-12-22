@@ -18,6 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest==9.2.0",
+  "pytest-cov==7.1.0",
   "httpx2==2.18.1",  # Starlette's TestClient uses httpx2 (classic httpx is deprecated there)
   "ruff==0.17.8",
   "mypy==2.5.0",
@@ -29,6 +30,15 @@ packages = ["src/flightsim"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.coverage.run]
+source = ["flightsim"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 100

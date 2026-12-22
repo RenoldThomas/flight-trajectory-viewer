@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { DASHBOARD_ID, Dashboard } from './dashboard/Dashboard.tsx';
 import { useDashboardStore } from './dashboard/store.ts';
 import { desktopBridge, openWithDesktopDialog } from './desktop/bridge.ts';
+import { ErrorBoundary } from './errors/ErrorBoundary.tsx';
 import { GlobeViewer } from './globe/GlobeViewer.tsx';
 import { LiveScene } from './globe/LiveScene.tsx';
 import { TrajectoryScene } from './globe/TrajectoryScene.tsx';
@@ -71,14 +72,28 @@ export function App() {
       >
         <div className="workspace">
           <main className="app-main">
-            <GlobeViewer ionToken={import.meta.env.VITE_CESIUM_ION_TOKEN}>
-              {liveActive ? <LiveScene /> : <TrajectoryScene />}
-            </GlobeViewer>
+            <ErrorBoundary
+              name="The 3D globe"
+              className="globe-error"
+              hint="The globe needs WebGL. The dashboard, playback and file loading still work."
+            >
+              <GlobeViewer ionToken={import.meta.env.VITE_CESIUM_ION_TOKEN}>
+                {liveActive ? <LiveScene /> : <TrajectoryScene />}
+              </GlobeViewer>
+            </ErrorBoundary>
             <LoadStatus />
             <LaunchSiteReadout />
           </main>
-          {dashboardOpen && <Dashboard />}
-          {panelOpen && <ScenarioPanel />}
+          {dashboardOpen && (
+            <ErrorBoundary name="The dashboard" className="dashboard">
+              <Dashboard />
+            </ErrorBoundary>
+          )}
+          {panelOpen && (
+            <ErrorBoundary name="The simulation panel" className="scenario-panel">
+              <ScenarioPanel />
+            </ErrorBoundary>
+          )}
         </div>
       </DropZone>
       <PlaybackControls />

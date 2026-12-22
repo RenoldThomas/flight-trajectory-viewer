@@ -27,3 +27,6 @@ __pycache__/
 # os / logs
 .DS_Store
 *.log
+.coverage
+coverage.xml
+perf-data/
