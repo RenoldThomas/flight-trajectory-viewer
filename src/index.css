@@ -675,3 +675,24 @@ button:disabled {
   padding: 0;
   list-style: none;
 }
+
+/* Error boundaries: the fallback takes the failed part's place. */
+.error-fallback {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+}
+
+.error-fallback p {
+  margin: 0 0 0.5rem;
+}
+
+.error-hint {
+  color: #8b98a9;
+}
+
+.globe-error {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  text-align: center;
+}
