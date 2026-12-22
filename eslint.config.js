@@ -14,6 +14,8 @@ export default defineConfig([
     'coverage',
     'release',
     'node_modules',
+    'playwright-report',
+    'test-results',
     '**/.venv',
   ]),
   {

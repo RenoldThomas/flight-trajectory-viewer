@@ -12,3 +12,5 @@ sim/.venv
 sim/tests/golden
 dist-app
 dist-electron
+playwright-report
+test-results
