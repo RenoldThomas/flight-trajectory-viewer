@@ -28,6 +28,8 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 mac:
   category: public.app-category.education
+  # 1024 px PNG drawn from build/icon.svg; electron-builder converts it to .icns.
+  icon: build/icon.png
   # No spaces, so release commands need no quoting (and GitHub keeps the names as they are).
   artifactName: flight-trajectory-viewer-${version}-${arch}.${ext}
   target:

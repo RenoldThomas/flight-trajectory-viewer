@@ -108,9 +108,14 @@ What that means for someone who downloads it:
   yourself with `npm run dist:mac` avoids the question, because a locally built app is not
   quarantined.
 
+## App icon
+
+`build/icon.png` (1024 px) is rendered from `build/icon.svg`, drawn on Apple's 1024 px grid with
+an 824 px tile; electron-builder converts it to `icon.icns` when packaging. Builds before v1.0.0
+used Electron's default icon.
+
 ## Limitations
 
 - Apple silicon only; no Intel or universal build, and no Windows or Linux packages.
 - No auto-update; new versions are downloaded from GitHub Releases by hand.
-- No app icon yet (Electron's default).
 - The desktop build never uses a Cesium ion token (see above).
