@@ -37,44 +37,52 @@ function stream(serviceUrl: string, request: unknown): Promise<LiveSessionEvent[
   });
 }
 
-describe.skipIf(!url)('simulation service integration', () => {
-  // The describe body runs even when skipped, so never build a client from an empty URL.
-  const serviceUrl = url ?? 'http://skipped.invalid';
-  const client = createSimClient(serviceUrl);
+// A real run takes seconds: on a CI runner POST /simulate alone took 2.6 s, and the stream
+// test runs two simulations at once, which overran vitest's default 5 s.
+const REAL_SERVICE_TIMEOUT_MS = 30_000;
 
-  it('is healthy', async () => {
-    expect(await client.health()).toMatchObject({ ok: true, value: { status: 'ok' } });
-  });
+describe.skipIf(!url)(
+  'simulation service integration',
+  { timeout: REAL_SERVICE_TIMEOUT_MS },
+  () => {
+    // The describe body runs even when skipped, so never build a client from an empty URL.
+    const serviceUrl = url ?? 'http://skipped.invalid';
+    const client = createSimClient(serviceUrl);
 
-  it('simulates the default scenario', async () => {
-    const result = await client.simulate(defaultRequest());
-    if (!result.ok) throw new Error(result.error.message);
-    expect(result.value.summary.apogee_m).toBeGreaterThan(100_000);
-    expect(result.value.events.at(-1)?.name).toBe('impact');
-    expect(result.value.trajectory.samples.length).toBe(result.value.rows.length);
-  });
-
-  it('streams exactly the rows that POST /simulate returns', async () => {
-    const request = defaultRequest();
-    const [posted, events] = await Promise.all([
-      client.simulate(request),
-      stream(serviceUrl, { scenario: request, realtime_factor: null, batch_size: 50 }),
-    ]);
-    if (!posted.ok) throw new Error(posted.error.message);
-    const streamed = events.flatMap((e) => (e.type === 'samples' ? e.rows : []));
-    expect(events.at(-1)).toMatchObject({ type: 'status', status: 'done' });
-    expect(streamed).toEqual(posted.value.rows);
-  });
-
-  it('maps a rejected scenario back to the field', async () => {
-    const request = defaultRequest();
-    const events = await stream(serviceUrl, {
-      scenario: { ...request, launch: { ...request.launch, lat_deg: 100 } },
-      realtime_factor: null,
+    it('is healthy', async () => {
+      expect(await client.health()).toMatchObject({ ok: true, value: { status: 'ok' } });
     });
-    expect(events.at(-2)).toMatchObject({
-      type: 'failed',
-      error: { kind: 'rejected', issues: [{ path: ['scenario', 'launch', 'lat_deg'] }] },
+
+    it('simulates the default scenario', async () => {
+      const result = await client.simulate(defaultRequest());
+      if (!result.ok) throw new Error(result.error.message);
+      expect(result.value.summary.apogee_m).toBeGreaterThan(100_000);
+      expect(result.value.events.at(-1)?.name).toBe('impact');
+      expect(result.value.trajectory.samples.length).toBe(result.value.rows.length);
     });
-  });
-});
+
+    it('streams exactly the rows that POST /simulate returns', async () => {
+      const request = defaultRequest();
+      const [posted, events] = await Promise.all([
+        client.simulate(request),
+        stream(serviceUrl, { scenario: request, realtime_factor: null, batch_size: 50 }),
+      ]);
+      if (!posted.ok) throw new Error(posted.error.message);
+      const streamed = events.flatMap((e) => (e.type === 'samples' ? e.rows : []));
+      expect(events.at(-1)).toMatchObject({ type: 'status', status: 'done' });
+      expect(streamed).toEqual(posted.value.rows);
+    });
+
+    it('maps a rejected scenario back to the field', async () => {
+      const request = defaultRequest();
+      const events = await stream(serviceUrl, {
+        scenario: { ...request, launch: { ...request.launch, lat_deg: 100 } },
+        realtime_factor: null,
+      });
+      expect(events.at(-2)).toMatchObject({
+        type: 'failed',
+        error: { kind: 'rejected', issues: [{ path: ['scenario', 'launch', 'lat_deg'] }] },
+      });
+    });
+  },
+);
