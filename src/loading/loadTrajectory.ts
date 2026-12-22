@@ -20,9 +20,14 @@ function applyResult(sourceName: string, result: ParseResult, events?: FlightEve
 export async function loadTrajectoryFile(file: File): Promise<void> {
   const load = ++latestLoad;
   useAppStore.getState().beginLoad(file.name);
-  parser ??= new ParseWorkerClient();
-  const result = await parser.parse(file);
+  const result = await parseFile(file);
   if (load === latestLoad) applyResult(file.name, result);
+}
+
+/** Parses a file in the parse worker without loading it (e.g. to add it to a comparison). */
+export function parseFile(file: File): Promise<ParseResult> {
+  parser ??= new ParseWorkerClient();
+  return parser.parse(file);
 }
 
 /** Loads one of the bundled sample trajectories by id. */

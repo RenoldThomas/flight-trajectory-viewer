@@ -77,6 +77,7 @@ export default defineConfig({
           'src/{geo,flight,trajectory,telemetry}/**/*.ts',
           'src/playback/{store,timeline}.ts',
           'src/simulation/{api,scenario,units,liveSession}.ts',
+          'src/compare/{summary,format,store,actions}.ts',
           'src/loading/{parseProtocol,parseWorkerClient,readFile}.ts',
           'electron/{config,readTrajectory}.ts',
         ].map((glob) => [glob, { statements: 80, branches: 80, functions: 80, lines: 80 }]),

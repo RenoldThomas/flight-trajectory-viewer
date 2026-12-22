@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
+import { initialCompareState, useCompareStore } from './compare/store.ts';
 import { initialDashboardState, useDashboardStore } from './dashboard/store.ts';
 import { initialAppState, useAppStore } from './playback/store.ts';
 import { initialSimState, useSimStore } from './simulation/store.ts';
@@ -23,6 +24,7 @@ describe('App', () => {
     useAppStore.setState(initialAppState);
     useSimStore.setState(initialSimState);
     useDashboardStore.setState(initialDashboardState);
+    useCompareStore.setState(initialCompareState);
     globe.failWith = null;
   });
 
@@ -51,6 +53,24 @@ describe('App', () => {
     expect(
       screen.queryByRole('complementary', { name: 'Simulate a flight' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows one side panel at a time: comparison or simulation', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    const simulate = screen.getByRole('button', { name: 'Simulate…' });
+    await user.click(compare);
+    expect(compare).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('complementary', { name: 'Compare trajectories' })).toBeVisible();
+    await user.click(simulate);
+    expect(compare).toHaveAttribute('aria-expanded', 'false');
+    expect(simulate).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('complementary', { name: 'Compare trajectories' })).toBeNull();
+    await user.click(compare);
+    expect(simulate).toHaveAttribute('aria-expanded', 'false');
+    await user.click(compare);
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it('shows the dashboard for the loaded sample and can hide it', async () => {

@@ -30,3 +30,11 @@ test('the scenario panel has no WCAG 2.2 AA violations', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
   expect(await scan(page)).toEqual([]);
 });
+
+test('the comparison panel with an overlay has no WCAG 2.2 AA violations', async ({ page }) => {
+  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('button', { name: 'Keep loaded trajectory' }).click();
+  await page.getByLabel('Sample').selectOption({ label: 'Glider descent' });
+  await expect(page.getByRole('table')).toContainText('Δ');
+  expect(await scan(page)).toEqual([]);
+});
