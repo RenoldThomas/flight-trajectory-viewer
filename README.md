@@ -4,8 +4,8 @@
 
 A TypeScript + React app for replaying flight trajectories of generic vehicles (sounding rocket,
 glider, drone-style) on a 3D CesiumJS globe, plus a Python point-mass simulation service you can
-run from the app, in one request or streamed live over a WebSocket, and an engineering dashboard
-with charts synced to playback.
+run from the app, in one request or streamed live over a WebSocket, an engineering dashboard
+with charts synced to playback, and a minimal macOS desktop build (Electron).
 
 **Live demo:** <https://renoldthomas.github.io/flight-trajectory-viewer/>
 
@@ -14,8 +14,9 @@ with charts synced to playback.
 <sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
 GIF's frame rate is not representative of a real GPU.</sub>
 
-> **Status:** early development (M7: engineering dashboard). Trajectories load from bundled samples,
-> your own CSV/JSON files, or the local simulation service, and replay on the globe with charts.
+> **Status:** early development (M8: desktop build). Trajectories load from bundled samples,
+> your own CSV/JSON files, or the local simulation service, and replay on the globe with charts,
+> in the browser or a macOS app.
 
 ## What works today
 
@@ -41,6 +42,11 @@ GIF's frame rate is not representative of a real GPU.</sub>
   (the simulator's, or apogee and max q read off the data), click to seek, a telemetry readout,
   SI/imperial units, and CSV export that loads back into the app. Derived quantities are checked
   against the simulator ([definitions and accuracy](docs/dashboard.md))
+- **macOS desktop app** (Electron, Apple silicon): the same app with a native open dialog
+  (button and ⌘O), sandboxed renderer with context isolation, a narrow preload bridge over
+  `invoke`/`handle` IPC, served from a custom `app://` scheme with a Content-Security-Policy, and
+  security fuses flipped. Unsigned (ad-hoc), not notarized
+  ([security, checks, and Gatekeeper](docs/desktop.md))
 - **Coordinate-frame library** (pure TypeScript, no Cesium dependency): WGS84 geodetic ↔ ECEF ↔
   ENU/NED, velocity rotation, great-circle range and bearing, unit conversions; tested with
   reference points, random round trips (< 1 mm), and cross-checks against CesiumJS
@@ -57,10 +63,6 @@ GIF's frame rate is not representative of a real GPU.</sub>
 - **Data model:** zod-validated trajectories with explicit unit suffixes (`alt_ft`, `ve_kn`, …)
   converted to SI, and heights above the WGS84 ellipsoid
   ([format spec](docs/trajectory-format.md))
-
-## Planned
-
-- Electron desktop build for macOS
 
 ## Quickstart
 
@@ -101,6 +103,17 @@ Then open the app with `npm run dev` and click **Simulate…**. To use another a
 `VITE_SIM_API_URL` in `.env.local`. The hosted demo has not been tested against a local service:
 whether an HTTPS page may call `http://localhost` depends on the browser.
 
+### Optional: macOS desktop app
+
+```bash
+npm run desktop    # build and run it from the repo
+npm run dist:mac   # package release/*.dmg and *.zip (Apple silicon)
+```
+
+Builds attached to [GitHub Releases](https://github.com/RenoldThomas/flight-trajectory-viewer/releases)
+are unsigned: macOS will refuse to open them until you allow it in System Settings ▸ Privacy &
+Security. See [docs/desktop.md](docs/desktop.md#unsigned-app-and-gatekeeper) before you do.
+
 ## Deployment
 
 Every push to `main` runs [`deploy.yml`](.github/workflows/deploy.yml): tests, a production build
@@ -118,15 +131,17 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | `npm run typecheck`    | TypeScript project build, no emit                       |
 | `npm run format:check` | Prettier check                                          |
 | `npm run test-vectors` | Regenerate shared coordinate test vectors with CesiumJS |
+| `npm run desktop`      | Build the desktop app and run it with Electron          |
+| `npm run dist:mac`     | Package the macOS app into `release/`                   |
 
 ## Measured numbers
 
 | Metric                                                                   | Value                          | Measured at |
 | ------------------------------------------------------------------------ | ------------------------------ | ----------- |
-| Unit tests, web (Vitest)                                                 | 389 (37 files)                 | M7          |
+| Unit tests, web (Vitest)                                                 | 410 (39 files)                 | M8          |
 | Integration tests, web client vs real service                            | 4 (CI job `integration`)       | M6          |
 | Unit tests, simulation service (pytest)                                  | 75 (8 files)                   | M7          |
-| Production JS bundle (minified)                                          | 4,650.42 kB (1,274.01 kB gzip) | M7          |
+| Production JS bundle (minified)                                          | 4,650.78 kB (1,273.28 kB gzip) | M8          |
 | Parse worker bundle (minified)                                           | 97.37 kB                       | M6          |
 | Geodetic ↔ ECEF round trip, 10,000 random pts                            | < 1 mm                         | M4          |
 | Spherical range vs ellipsoidal geodesic, worst                           | 0.55% (5,000 random pairs)     | M4          |
@@ -142,6 +157,8 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | Dashboard vs simulator: acceleration (except at burnout)                 | within 1% + 0.05 m/s²          | M7          |
 | Dashboard data for 1M samples (Node, Apple M5)                           | 276–318 ms                     | M7          |
 | 1M-sample CSV with dashboard, longest main-thread block                  | 285–338 ms (5 runs)            | M7          |
+| Desktop app: DMG / app bundle / app.asar (arm64)                         | 125.2 MB / 269 MB / 11.9 MB    | M8          |
+| Desktop app (unpackaged): 1M-sample CSV via native dialog, to loaded     | 1.36 s (1 run)                 | M8          |
 
 Most of the bundle is CesiumJS; code-splitting is planned for M9.
 
