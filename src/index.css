@@ -274,7 +274,16 @@ select:hover {
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
+}
+
+.workspace > .app-main {
+  grid-area: 1 / 1;
+}
+
+.workspace > .scenario-panel {
+  grid-area: 1 / 2 / 3 / 3;
 }
 
 .scenario-panel {
@@ -506,4 +515,163 @@ button:disabled {
 
 .live-progress > button {
   margin-top: 0.5rem;
+}
+
+/* ---- Engineering dashboard ---- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dashboard {
+  grid-area: 2 / 1;
+  max-height: 42vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+.dashboard-empty {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: #8b98a9;
+}
+
+.dashboard-body {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.dashboard-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dashboard-actions fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dashboard-actions legend {
+  float: left;
+  margin-right: 0.5rem;
+  color: #8b98a9;
+}
+
+.dashboard-note {
+  margin: 0;
+  color: #8b98a9;
+  font-size: 0.75rem;
+}
+
+.telemetry h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+.telemetry-time {
+  font-variant-numeric: tabular-nums;
+  color: #8b98a9;
+}
+
+.telemetry dl {
+  margin: 0;
+}
+
+.telemetry dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.telemetry dt {
+  color: #8b98a9;
+}
+
+.telemetry dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+.chart {
+  margin: 0;
+  min-width: 0;
+}
+
+.chart-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  white-space: nowrap;
+  margin-bottom: 0.15rem;
+  font-size: 0.8rem;
+}
+
+.chart-hover {
+  color: #8b98a9;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-plot {
+  position: relative;
+  min-height: 150px;
+}
+
+.chart-plot .u-over {
+  cursor: pointer;
+}
+
+.chart-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+}
+
+@media (width < 48rem) {
+  .dashboard-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-events h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.dashboard-events ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

@@ -108,8 +108,9 @@ function describeZodError(what: string, error: z.ZodError): string {
 // ---- Trajectories ----
 
 /**
- * Columns the viewer understands today. The service also sends mass, Mach, dynamic pressure
- * and acceleration; those are kept in the raw result for the dashboard (M7).
+ * Columns the viewer loads. The service also sends mass, Mach, dynamic pressure and
+ * acceleration; the dashboard derives its own from position and velocity, so every source is
+ * treated alike, and its tests compare those against the simulator (docs/dashboard.md).
  */
 const VIEWER_COLUMNS = ['t_s', 'lat_deg', 'lon_deg', 'alt_m', 've_mps', 'vn_mps', 'vu_mps'];
 

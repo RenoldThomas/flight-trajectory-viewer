@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
+import { initialDashboardState, useDashboardStore } from './dashboard/store.ts';
 import { initialAppState, useAppStore } from './playback/store.ts';
 import { initialSimState, useSimStore } from './simulation/store.ts';
 import { installSimServer } from './test/simServer.ts';
@@ -17,6 +18,7 @@ describe('App', () => {
   beforeEach(() => {
     useAppStore.setState(initialAppState);
     useSimStore.setState(initialSimState);
+    useDashboardStore.setState(initialDashboardState);
   });
 
   it('opens and closes the simulation panel', async () => {
@@ -32,6 +34,18 @@ describe('App', () => {
     expect(
       screen.queryByRole('complementary', { name: 'Simulate a flight' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the dashboard for the loaded sample and can hide it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: 'Dashboard' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Flight dashboard' })).toBeInTheDocument();
+    expect(await screen.findAllByRole('img', { name: /^Altitude/ })).toHaveLength(1);
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Flight dashboard' })).not.toBeInTheDocument();
   });
 
   it('renders the app title as the main heading', () => {

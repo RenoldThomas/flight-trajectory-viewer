@@ -90,6 +90,13 @@ describe('ScenarioPanel', () => {
     expect(within(result).getByText('Apogee').nextSibling).toHaveTextContent(/^124\.7\d km$/);
     expect(app().loaded?.sourceName).toBe('Simulation: Sounding rocket (simulated)');
     expect(app().loaded?.trajectory.samples).toHaveLength(recorded.simulate.trajectory.rows.length);
+    expect(app().loaded?.events?.map((e) => e.name)).toEqual([
+      'rail_exit',
+      'max_q',
+      'burnout',
+      'apogee',
+      'impact',
+    ]);
   });
 
   it('puts server-side validation errors on the matching field', async () => {
@@ -133,6 +140,14 @@ describe('ScenarioPanel', () => {
     expect(app().loaded?.sourceName).toBe('Simulation: Sounding rocket (simulated)');
     expect(app().loaded?.trajectory.samples).toHaveLength(recorded.simulate.trajectory.rows.length);
     expect(sim().run).toMatchObject({ status: 'succeeded' });
+    // The stream reports max q only in its summary; it still becomes a marker.
+    expect(app().loaded?.events?.map((e) => e.name)).toEqual([
+      'rail_exit',
+      'max_q',
+      'burnout',
+      'apogee',
+      'impact',
+    ]);
   });
 
   it('shows reconnect attempts and the final error when the connection keeps dropping', async () => {
