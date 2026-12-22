@@ -14,3 +14,4 @@ dist-app
 dist-electron
 playwright-report
 test-results
+perf-data
