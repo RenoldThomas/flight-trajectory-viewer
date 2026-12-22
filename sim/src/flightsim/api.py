@@ -26,7 +26,10 @@ from .simulate import (
     simulate,
 )
 
-DEFAULT_ORIGINS = "http://localhost:5173,http://localhost:4173,https://renoldthomas.github.io"
+# Vite dev server, Vite preview, the GitHub Pages demo, and the desktop app (app://bundle).
+DEFAULT_ORIGINS = (
+    "http://localhost:5173,http://localhost:4173,https://renoldthomas.github.io,app://bundle"
+)
 ALLOWED_ORIGINS = [
     o.strip() for o in os.environ.get("FLIGHTSIM_ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",")
 ]

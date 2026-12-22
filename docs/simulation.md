@@ -82,8 +82,8 @@ Interactive API docs are then at <http://localhost:8000/docs>. Checks:
 .venv/bin/mypy
 ```
 
-CORS allows `http://localhost:5173`, `http://localhost:4173` and
-`https://renoldthomas.github.io` by default. Override with a comma-separated
+CORS allows `http://localhost:5173`, `http://localhost:4173`,
+`https://renoldthomas.github.io` and the desktop app's `app://bundle` by default. Override with a comma-separated
 `FLIGHTSIM_ALLOWED_ORIGINS`.
 
 ## From the web app
