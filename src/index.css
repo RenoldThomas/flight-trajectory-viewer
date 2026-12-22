@@ -282,7 +282,8 @@ select:hover {
   grid-area: 1 / 1;
 }
 
-.workspace > .scenario-panel {
+.workspace > .scenario-panel,
+.workspace > .compare-panel {
   grid-area: 1 / 2 / 3 / 3;
 }
 
@@ -695,4 +696,76 @@ button:disabled {
   place-content: center;
   height: 100%;
   text-align: center;
+}
+
+/* Comparison and ensemble tables */
+.delta-table,
+.spread-table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta-table caption,
+.spread-table caption {
+  margin-bottom: 0.25rem;
+  color: #8b98a9;
+  text-align: left;
+}
+
+.delta-table th,
+.delta-table td,
+.spread-table th,
+.spread-table td {
+  padding: 0.3rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  vertical-align: top;
+}
+
+.delta-table th[scope='row'],
+.spread-table th[scope='row'],
+.delta-table thead th:first-child,
+.spread-table thead th:first-child {
+  text-align: left;
+}
+
+.delta-table td,
+.spread-table td {
+  white-space: nowrap;
+}
+
+.delta-table .delta {
+  display: block;
+  color: #8b98a9;
+}
+
+.workspace > .compare-panel {
+  width: min(28rem, 100vw);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.25rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.row-note {
+  color: #8b98a9;
+  font-weight: normal;
+}
+
+.compare-notice:empty {
+  display: none;
+}
+
+.ensemble {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
 }

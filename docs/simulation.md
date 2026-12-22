@@ -27,12 +27,14 @@ predictive.
 
 ### Phases and events
 
-The loop advances phases only at step boundaries, never inside an RK4 step, so the right-hand side
-stays smooth within each step:
+A phase never changes inside an RK4 step, so the right-hand side stays smooth within each step;
+the loop splits the step where a phase ends instead:
 
 - **On rail** until the vehicle has travelled `rail_length_m` along it. The rail removes every
-  acceleration component except the one along it, and stops the vehicle sliding backwards. If the
-  burn ends with the vehicle still on the rail, the run fails with an error (thrust < weight).
+  acceleration component except the one along it, and stops the vehicle sliding backwards. The
+  step in which the vehicle reaches the end of the rail is split there, at a time found by
+  bisection (to dt / 2⁵⁰). If the burn ends with the vehicle still on the rail, the run fails with
+  an error (thrust < weight).
 - **Burnout** splits the step exactly at `burn_time_s`.
 - **Apogee** is located by cubic Hermite interpolation between the two steps where vertical speed
   changes sign. **Impact** is linear interpolation to launch-site height.
@@ -47,7 +49,7 @@ limit stops the run first.
 | `test_atmosphere.py` | Temperature and pressure at the 1976 layer bases; sea-level ρ and speed of sound                                                                                   |
 | `test_frames.py`     | Shared vectors (below); 5,000 random geodetic ↔ ECEF round trips < 1 mm                                                                                            |
 | `test_dynamics.py`   | Vacuum ballistic apogee and range against the Kepler closed form (measured error 0.003 mm and 0.06 mm); energy drift (measured 2.5 × 10⁻¹⁵); RK4 convergence order |
-| `test_simulate.py`   | Event order, monotonic time and mass, drag lowers apogee, wind has no effect in vacuum, error on thrust < weight                                                   |
+| `test_simulate.py`   | Event order, monotonic time and mass, drag lowers apogee, wind has no effect in vacuum, error on thrust < weight, results independent of dt (0.01–0.1 s)           |
 | `test_golden.py`     | Default scenario matches `tests/golden/default_scenario.json` (rtol 10⁻⁹)                                                                                          |
 | `test_api.py`        | HTTP and WebSocket endpoints, validation errors, CORS allow-list                                                                                                   |
 
@@ -162,9 +164,10 @@ Every scenario field has a default, so `{}` is a valid scenario. Unknown fields 
 
 | Endpoint         | Behaviour                                                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`    | `{"status": "ok", "version": "0.3.0"}`                                                                                  |
+| `GET /health`    | `{"status": "ok", "version": "0.4.0"}`                                                                                  |
 | `POST /simulate` | Body: a scenario. Returns `{trajectory, events, summary}`; 422 on invalid input or a vehicle that cannot leave the rail |
 | `WS /stream`     | Send `{"scenario": {...}, "realtime_factor": 10, "batch_size": 20}` (all optional)                                      |
+| `POST /ensemble` | Body: `{scenario, runs, seed, perturbations, path_points}` (all optional). See [Ensembles](#ensembles)                  |
 
 `/stream` messages, in order:
 
@@ -177,3 +180,54 @@ With `realtime_factor`, rows are paced so that simulated time advances at that m
 time; without it they are sent as fast as they are computed. Invalid input gets
 `{"type": "error", "errors": [...]}` and close code 1008. `max_q` appears only in the POST result,
 because it is known only once the run has finished.
+
+## Ensembles
+
+`POST /ensemble` flies one scenario many times with random changes to its inputs and reports how
+much the flight spreads: a sensitivity view of a generic vehicle. It reports apogee, ground range,
+flight time and max dynamic pressure, nothing else.
+
+```jsonc
+{
+  "scenario": {}, // as for /simulate
+  "runs": 30, // 2 to 200
+  "seed": 1, // same seed, same runs
+  "perturbations": {
+    "drag_scale_sd": 0.05, // every drag coefficient × (1 + 0.05 z)
+    "thrust_scale_sd": 0.02, // thrust × (1 + 0.02 z); burn time and propellant unchanged
+    "wind_sd_mps": 2, // east and north wind each + 2 z m/s, added to the scenario's wind
+  },
+  "path_points": 100, // points per returned path, 2 to 500
+}
+```
+
+`z` is an independent standard normal draw per run and input (NumPy `default_rng(seed)`). Scale
+factors are kept at 0.05 or more and wind within ±100 m/s. The response has the `nominal` run (the
+scenario as given), every perturbed run with its factors, summary and a downsampled
+`[t_s, lat_deg, lon_deg, alt_m]` path, and `spread`: mean, SD, min, 5th, 50th and 95th percentile
+and max of each quantity over the runs that flew. A run that cannot leave the rail is reported with
+its `error` and left out of the spread; a nominal scenario that cannot fly is a 422.
+
+Runs are computed one after another in the request. `runs × max_time_s / dt_s` may be at most
+4,000,000 steps, so a request takes at most about two minutes even if every run lasts `max_time_s`
+(a step takes about 33 µs on an Apple M5). Because rail exit is located inside the step, results
+hardly depend on `dt_s` (the default scenario's ground range changes by 0.4 m from dt 0.01 to
+0.1 s; see [Phases and events](#phases-and-events)), so a larger `dt_s` is a fair way to afford more
+runs.
+
+### What the default scenario is sensitive to
+
+100 runs per row, seed 1, default scenario (dt 0.02 s), Apple M5; each run takes about 0.58 s.
+
+| Perturbation (1 SD)         | Apogee, 5th–95th percentile | Ground range, 5th–95th percentile | Flight time SD |
+| --------------------------- | --------------------------- | --------------------------------- | -------------- |
+| Drag ×(1 ± 5%)              | 115.3–136.1 km              | 76.1–89.8 km                      | 7.9 s          |
+| Thrust ×(1 ± 2%)            | 112.5–137.5 km              | 75.5–89.3 km                      | 10.1 s         |
+| Wind ± 2 m/s east and north | 84.5–130.1 km               | 38.8–160.2 km                     | 18.1 s         |
+| All three (the defaults)    | 88.3–141.0 km               | 34.5–170.6 km                     | 22.6 s         |
+| Nominal (no perturbation)   | 124.7 km                    | 82.3 km                           | (356.7 s)      |
+
+Wind dominates. The vehicle leaves the 6 m rail at 25.5 m/s, and from then on thrust points along
+the air-relative velocity, so a 2 m/s crosswind turns the early flight by about 4.5°, as much as
+the 5° launch tilt from vertical. That is a known property of unguided vehicles (weathercocking),
+and of this model, which has no attitude dynamics.

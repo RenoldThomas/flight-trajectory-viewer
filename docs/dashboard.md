@@ -42,13 +42,13 @@ Code: `src/flight/` (pure TypeScript calculations) and `src/dashboard/` (React a
 altitudes and the default scenario at 0.5 s output with the simulator's own Mach, dynamic pressure
 and specific force. `src/flight/flightData.test.ts` compares against it:
 
-| Quantity (default scenario, 714 samples)      | Agreement with the simulator                                  |
+| Quantity (default scenario, 715 samples)      | Agreement with the simulator                                  |
 | --------------------------------------------- | ------------------------------------------------------------- |
 | Atmosphere (T, p, ρ, a)                       | relative 1e-12                                                |
-| Mach                                          | max 5.2e-6 (output rounding)                                  |
-| Dynamic pressure                              | max 0.025 Pa of 190.7 kPa (output rounding)                   |
-| Acceleration                                  | within 1% + 0.05 m/s², except the burnout sample: 0.70 m/s²   |
-| Speed from position only (no velocity column) | within 1 m/s (measured max 0.68 m/s) away from launch/burnout |
+| Mach                                          | max 5.1e-6 (output rounding)                                  |
+| Dynamic pressure                              | max 0.022 Pa of 190.8 kPa (output rounding)                   |
+| Acceleration                                  | within 1% + 0.05 m/s², except the burnout sample: 0.68 m/s²   |
+| Speed from position only (no velocity column) | within 1 m/s (measured max 0.55 m/s) away from launch/burnout |
 
 The burnout sample is off because thrust stops between two samples; any finite difference
 smears that step over one sample on each side.

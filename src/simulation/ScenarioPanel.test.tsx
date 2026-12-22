@@ -38,7 +38,7 @@ describe('ScenarioPanel', () => {
 
   it('checks the service when it opens', async () => {
     renderPanel();
-    expect(await screen.findByText(/Online \(v0\.3\.0\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Online \(v0\.4\.0\)/)).toBeInTheDocument();
   });
 
   it('explains how to start the service when it is not running', async () => {
@@ -87,7 +87,10 @@ describe('ScenarioPanel', () => {
     const { user } = renderPanel();
     await user.click(screen.getByRole('button', { name: 'Run' }));
     const result = await screen.findByRole('region', { name: 'Simulation result' });
-    expect(within(result).getByText('Apogee').nextSibling).toHaveTextContent(/^124\.7\d km$/);
+    const apogeeKm = recorded.simulate.summary.apogee_m / 1000;
+    expect(within(result).getByText('Apogee').nextSibling).toHaveTextContent(
+      `${apogeeKm.toFixed(2)} km`,
+    );
     expect(app().loaded?.sourceName).toBe('Simulation: Sounding rocket (simulated)');
     expect(app().loaded?.trajectory.samples).toHaveLength(recorded.simulate.trajectory.rows.length);
     expect(app().loaded?.events?.map((e) => e.name)).toEqual([

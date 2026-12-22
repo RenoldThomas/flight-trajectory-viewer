@@ -14,6 +14,8 @@ const configuredUrl = import.meta.env.VITE_SIM_API_URL?.trim();
 export const SIM_API_URL =
   configuredUrl !== undefined && configuredUrl !== '' ? configuredUrl : DEFAULT_SIM_API_URL;
 export const REQUEST_TIMEOUT_MS = 30_000;
+/** An ensemble flies the scenario up to 200 times in one request. */
+export const ENSEMBLE_TIMEOUT_MS = 180_000;
 
 // ---- Response schemas (mirror sim/src/flightsim/api.py) ----
 
@@ -55,6 +57,76 @@ export const SimulationResponseSchema = z.object({
   events: z.array(SimEventSchema),
   summary: SummarySchema,
 });
+
+const FactorsSchema = z.object({
+  drag_scale: z.number(),
+  thrust_scale: z.number(),
+  wind_e_mps: z.number(),
+  wind_n_mps: z.number(),
+});
+
+export const EnsembleRunSchema = z.object({
+  /** -1 for the nominal run. */
+  index: z.number().int(),
+  factors: FactorsSchema,
+  summary: SummarySchema.nullable(),
+  /** [t_s, lat_deg, lon_deg, alt_m] rows, downsampled. */
+  path: z.array(z.tuple([z.number(), z.number(), z.number(), z.number()])),
+  /** Why the run could not fly (e.g. thrust below weight), or null. */
+  error: z.string().nullable(),
+});
+export type EnsembleRun = z.infer<typeof EnsembleRunSchema>;
+
+const SpreadSchema = z.object({
+  mean: z.number(),
+  sd: z.number(),
+  min: z.number(),
+  p5: z.number(),
+  p50: z.number(),
+  p95: z.number(),
+  max: z.number(),
+});
+export type Spread = z.infer<typeof SpreadSchema>;
+
+export const SPREAD_QUANTITIES = [
+  'apogee_m',
+  'ground_range_m',
+  'flight_time_s',
+  'max_q_pa',
+] as const satisfies readonly (keyof Summary)[];
+export type SpreadQuantity = (typeof SPREAD_QUANTITIES)[number];
+
+export const EnsembleResponseSchema = z.object({
+  name: z.string(),
+  vehicle: z.string(),
+  epoch: z.string(),
+  nominal: EnsembleRunSchema,
+  runs: z.array(EnsembleRunSchema),
+  spread: z.object(
+    Object.fromEntries(SPREAD_QUANTITIES.map((q) => [q, SpreadSchema.nullable()])) as Record<
+      SpreadQuantity,
+      z.ZodNullable<typeof SpreadSchema>
+    >,
+  ),
+});
+export type EnsembleResult = z.infer<typeof EnsembleResponseSchema>;
+
+export interface Perturbations {
+  /** Standard deviation of the drag-coefficient scale factor (0.05 = 5%). */
+  drag_scale_sd: number;
+  /** Standard deviation of the thrust scale factor. */
+  thrust_scale_sd: number;
+  /** Standard deviation of each added horizontal wind component, m/s. */
+  wind_sd_mps: number;
+}
+
+export interface EnsembleRequest {
+  scenario: ScenarioRequest;
+  runs: number;
+  seed: number;
+  perturbations: Perturbations;
+  path_points?: number;
+}
 
 const PydanticIssueSchema = z.object({
   loc: z.array(z.union([z.string(), z.number()])).default([]),
@@ -139,6 +211,7 @@ export interface SimClient {
   readonly streamUrl: string;
   health: (signal?: AbortSignal) => Promise<Result<Health>>;
   simulate: (scenario: ScenarioRequest, signal?: AbortSignal) => Promise<Result<SimulationResult>>;
+  ensemble: (request: EnsembleRequest, signal?: AbortSignal) => Promise<Result<EnsembleResult>>;
 }
 
 /** ws:// or wss:// for the service's /stream endpoint. */
@@ -150,19 +223,24 @@ export function streamUrlFor(baseUrl: string): string {
 
 const TIMED_OUT = Symbol('timed out');
 
-export function createSimClient(baseUrl = SIM_API_URL, timeoutMs = REQUEST_TIMEOUT_MS): SimClient {
+export function createSimClient(
+  baseUrl = SIM_API_URL,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+  ensembleTimeoutMs = ENSEMBLE_TIMEOUT_MS,
+): SimClient {
   const root = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
 
   async function request(
     path: string,
     init: RequestInit,
     signal?: AbortSignal,
+    limitMs = timeoutMs,
   ): Promise<Result<unknown>> {
     // A local controller rather than AbortSignal.any/timeout, which some runtimes lack.
     const controller = new AbortController();
     const timer = setTimeout(() => {
       controller.abort(TIMED_OUT);
-    }, timeoutMs);
+    }, limitMs);
     const onAbort = () => {
       controller.abort();
     };
@@ -175,7 +253,7 @@ export function createSimClient(baseUrl = SIM_API_URL, timeoutMs = REQUEST_TIMEO
         if (controller.signal.reason === TIMED_OUT)
           return fail({
             kind: 'timeout',
-            message: `No answer from ${baseUrl} within ${String(timeoutMs / 1000)} s`,
+            message: `No answer from ${baseUrl} within ${String(limitMs / 1000)} s`,
           });
         if (signal?.aborted) return fail({ kind: 'aborted', message: 'Cancelled' });
         const detail = error instanceof Error ? error.message : String(error);
@@ -264,6 +342,24 @@ export function createSimClient(baseUrl = SIM_API_URL, timeoutMs = REQUEST_TIMEO
         ok: true,
         value: { trajectory: trajectory.trajectory, header, rows, events, summary },
       };
+    },
+
+    async ensemble(ensembleRequest, signal) {
+      const result = await request(
+        'ensemble',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ensembleRequest),
+        },
+        signal,
+        ensembleTimeoutMs,
+      );
+      if (!result.ok) return result;
+      const parsed = EnsembleResponseSchema.safeParse(result.value);
+      return parsed.success
+        ? { ok: true, value: parsed.data }
+        : fail({ kind: 'protocol', message: describeZodError('ensemble response', parsed.error) });
     },
   };
 }

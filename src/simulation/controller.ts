@@ -18,7 +18,14 @@ import {
   type BackoffOptions,
   type LiveSessionEvent,
 } from './liveSession.ts';
-import { mapIssuesToFields, validateDraft, type ScenarioRequest } from './scenario.ts';
+import { ensembleRequest, validateEnsembleDraft } from './ensembleDraft.ts';
+import {
+  SCENARIO_FIELDS,
+  mapIssuesToFields,
+  validateDraft,
+  type ApiIssue,
+  type ScenarioRequest,
+} from './scenario.ts';
 import { useSimStore, type LiveState } from './store.ts';
 
 /** Live rows reach the store (and so the globe) at most this often. */
@@ -27,6 +34,8 @@ export const LIVE_FLUSH_MS = 200;
 let client: SimClient = createSimClient();
 let backoff: BackoffOptions | undefined;
 let runAbort: AbortController | undefined;
+let ensembleAbort: AbortController | undefined;
+let ensembleId = 0;
 let session: LiveSession | undefined;
 let liveId = 0;
 
@@ -243,4 +252,65 @@ export function cancelLive(): void {
 export function stopLive(): void {
   cancelLive();
   useSimStore.setState({ live: null });
+}
+
+// ---- Ensemble ----
+
+/** Server issues as text for the ensemble's own message list (the scenario form may be hidden). */
+function describeIssues(issues: readonly ApiIssue[]): string[] {
+  const { fieldErrors, formErrors } = mapIssuesToFields(issues);
+  const labelled = Object.entries(fieldErrors).map(([key, message]) => {
+    const label = SCENARIO_FIELDS.find((f) => f.key === key)?.label ?? key;
+    return `${label}: ${message}`;
+  });
+  return [...labelled, ...formErrors];
+}
+
+/**
+ * Flies the scenario in the form many times with perturbed drag, thrust and wind
+ * (POST /ensemble). The result is drawn on the globe; the loaded trajectory is unchanged.
+ */
+export async function runEnsemble(): Promise<void> {
+  const settings = validateEnsembleDraft(sim().ensembleDraft);
+  const scenario = validatedRequest();
+  if (!settings.ok) useSimStore.setState({ ensembleErrors: settings.errors });
+  if (!settings.ok || !scenario) {
+    if (!scenario) {
+      useSimStore.setState({
+        ensemble: {
+          status: 'failed',
+          error: { kind: 'rejected', message: 'The scenario has errors', issues: [] },
+          messages: ['Fix the highlighted scenario fields first.'],
+        },
+      });
+    }
+    return;
+  }
+  useSimStore.setState({ ensembleErrors: {} });
+  ensembleAbort?.abort();
+  const abort = new AbortController();
+  ensembleAbort = abort;
+  useSimStore.setState({ ensemble: { status: 'running', runs: settings.settings.runs } });
+
+  const result = await client.ensemble(ensembleRequest(scenario, settings.settings), abort.signal);
+  if (abort.signal.aborted) return;
+  ensembleAbort = undefined;
+  if (!result.ok) {
+    if (result.error.kind === 'network' || result.error.kind === 'timeout') {
+      useSimStore.setState({ service: { status: 'offline', error: result.error } });
+    }
+    const messages = result.error.kind === 'rejected' ? describeIssues(result.error.issues) : [];
+    useSimStore.setState({ ensemble: { status: 'failed', error: result.error, messages } });
+    return;
+  }
+  useSimStore.setState({
+    ensemble: { status: 'succeeded', id: ++ensembleId, result: result.value },
+    service: { status: 'online', version: versionOf(sim().service) },
+  });
+}
+
+export function cancelEnsemble(): void {
+  ensembleAbort?.abort();
+  ensembleAbort = undefined;
+  useSimStore.setState({ ensemble: { status: 'idle' } });
 }

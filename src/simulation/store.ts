@@ -1,5 +1,18 @@
 import { create } from 'zustand';
-import type { SimError, SimEvent, SimulationResult, Summary, TrajectoryHeader } from './api.ts';
+import type {
+  EnsembleResult,
+  SimError,
+  SimEvent,
+  SimulationResult,
+  Summary,
+  TrajectoryHeader,
+} from './api.ts';
+import {
+  defaultEnsembleDraft,
+  type EnsembleDraft,
+  type EnsembleErrors,
+  type EnsembleFieldKey,
+} from './ensembleDraft.ts';
 import type { LiveStatus } from './liveSession.ts';
 import {
   convertDraft,
@@ -24,6 +37,13 @@ export type RunState =
   | { status: 'running' }
   | { status: 'failed'; error: SimError }
   | { status: 'succeeded'; result: Omit<SimulationResult, 'trajectory'> };
+
+/** A POST /ensemble run. `id` increments per result, so the globe rebuilds its paths. */
+export type EnsembleState =
+  | { status: 'idle' }
+  | { status: 'running'; runs: number }
+  | { status: 'failed'; error: SimError; messages: string[] }
+  | { status: 'succeeded'; id: number; result: EnsembleResult };
 
 /** A WebSocket /stream run, from connecting until it completes or is dismissed. */
 export interface LiveState {
@@ -55,6 +75,9 @@ export interface SimState {
   service: ServiceState;
   run: RunState;
   live: LiveState | null;
+  ensembleDraft: EnsembleDraft;
+  ensembleErrors: EnsembleErrors;
+  ensemble: EnsembleState;
 }
 
 export interface SimActions {
@@ -66,6 +89,8 @@ export interface SimActions {
   resetDraft: () => void;
   setRealtimeFactor: (factor: number | null) => void;
   setErrors: (fieldErrors: FieldErrors, formErrors: string[]) => void;
+  setEnsembleValue: (key: EnsembleFieldKey, text: string) => void;
+  clearEnsemble: () => void;
 }
 
 export const initialSimState: SimState = {
@@ -77,6 +102,9 @@ export const initialSimState: SimState = {
   service: { status: 'unknown' },
   run: { status: 'idle' },
   live: null,
+  ensembleDraft: defaultEnsembleDraft(),
+  ensembleErrors: {},
+  ensemble: { status: 'idle' },
 };
 
 export const useSimStore = create<SimState & SimActions>()((set, get) => ({
@@ -116,5 +144,15 @@ export const useSimStore = create<SimState & SimActions>()((set, get) => ({
 
   setErrors: (fieldErrors, formErrors) => {
     set({ fieldErrors, formErrors });
+  },
+
+  setEnsembleValue: (key, text) => {
+    const { ensembleDraft, ensembleErrors } = get();
+    const rest = Object.fromEntries(Object.entries(ensembleErrors).filter(([k]) => k !== key));
+    set({ ensembleDraft: { ...ensembleDraft, [key]: text }, ensembleErrors: rest });
+  },
+
+  clearEnsemble: () => {
+    set({ ensemble: { status: 'idle' } });
   },
 }));

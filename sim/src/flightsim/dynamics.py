@@ -62,7 +62,8 @@ class Dynamics:
         else:
             self._machs = np.array([m for m, _ in drag.table])
             self._cds = np.array([cd for _, cd in drag.table])
-        # Phases, advanced by the simulation loop at step boundaries (never inside an RK4 step).
+        # Phases, advanced by the simulation loop between RK4 steps (it splits a step at burnout
+        # and at rail exit, so a phase never changes inside one).
         self.on_rail = self.rail_length_m > 0
         self.burning = self.burn_time_s > 0
 

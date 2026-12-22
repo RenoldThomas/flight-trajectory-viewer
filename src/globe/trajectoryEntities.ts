@@ -15,19 +15,15 @@ import {
   TimeIntervalCollection,
   VerticalOrigin,
 } from 'cesium';
-import type { Trajectory, TrajectorySample, VehicleKind } from '../trajectory/model.ts';
+import type { Trajectory, TrajectorySample } from '../trajectory/model.ts';
+import { VEHICLE_COLORS } from '../trajectory/vehicleColors.ts';
 
 /** Static polylines are downsampled to this many points; the moving vehicle uses every sample. */
 export const MAX_POLYLINE_POINTS = 20_000;
 /** Upper bound on points the trail draws per frame. */
 const MAX_TRAIL_POINTS = 5_000;
 
-export const VEHICLE_COLORS: Record<VehicleKind, string> = {
-  'sounding-rocket': '#ff9f43',
-  glider: '#54a0ff',
-  drone: '#1dd1a1',
-  other: '#f368e0',
-};
+export { VEHICLE_COLORS } from '../trajectory/vehicleColors.ts';
 
 export interface TrajectoryEntities {
   epoch: JulianDate;

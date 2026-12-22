@@ -115,7 +115,7 @@ describe('computeFlightData against the simulator (test-vectors/flight.json)', (
   it('derives velocity from position when the file has none', () => {
     const derived = computeFlightData(simulatedRun(false));
     expect(derived.velocitySource).toBe('derived');
-    // Away from the launch (one-sided difference) and the thrust cut-off; measured max 0.68 m/s.
+    // Away from the launch (one-sided difference) and the thrust cut-off; measured max 0.55 m/s.
     const skip = (t: number) => t < 1 || Math.abs(t - burnout) < 1;
     expect(
       maxError(

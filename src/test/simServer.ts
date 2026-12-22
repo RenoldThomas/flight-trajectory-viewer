@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { ws } from 'msw/ws';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import ensembleJson from '../../test-vectors/api/ensemble-response.json?raw';
 import healthJson from '../../test-vectors/api/health.json?raw';
 import field422Json from '../../test-vectors/api/simulate-422-field.json?raw';
 import cannotFly422Json from '../../test-vectors/api/simulate-422-cannot-fly.json?raw';
@@ -24,10 +25,17 @@ export const recorded = {
   simulate: JSON.parse(simulateJson) as Json & {
     trajectory: { rows: number[][] };
     events: { name: string }[];
+    summary: { apogee_m: number };
   },
   field422: JSON.parse(field422Json) as Json,
   cannotFly422: JSON.parse(cannotFly422Json) as Json,
   stream: JSON.parse(streamJson) as (Json & { type: string })[],
+  ensemble: JSON.parse(ensembleJson) as Json & {
+    name: string;
+    runs: { path: number[][] }[];
+    nominal: { summary: { apogee_m: number; ground_range_m: number } };
+    spread: Record<string, { p5: number; p50: number; p95: number; sd: number }>;
+  },
 };
 
 export const streamLink = ws.link(STREAM_URL);
@@ -57,6 +65,7 @@ export function replay(
 export const handlers = [
   http.get(`${SIM_URL}/health`, () => HttpResponse.json(recorded.health)),
   http.post(`${SIM_URL}/simulate`, () => HttpResponse.json(recorded.simulate)),
+  http.post(`${SIM_URL}/ensemble`, () => HttpResponse.json(recorded.ensemble)),
   streamLink.addEventListener('connection', ({ client }) => {
     client.addEventListener('message', () => {
       replay(client, recorded.stream);
