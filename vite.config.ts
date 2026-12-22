@@ -30,8 +30,26 @@ export default defineConfig({
     }),
   ],
   build: {
-    // CesiumJS alone is several MB minified; code-splitting is revisited in M9.
-    chunkSizeWarningLimit: 6000,
+    // Libraries go in their own chunks, which only change when a dependency is upgraded, so a
+    // redeploy of app code does not make returning visitors download CesiumJS again.
+    // https://rolldown.rs/in-depth/manual-code-splitting
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'cesium',
+              test: /[\\/]node_modules[\\/](@cesium[\\/]|cesium[\\/])/,
+              priority: 2,
+            },
+            { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+    // The CesiumJS chunk alone is about 4 MB minified (1.1 MB gzip); it cannot be split further
+    // without lazy-loading the globe, which is the app's main view (docs/performance.md).
+    chunkSizeWarningLimit: 4500,
   },
   test: {
     environment: 'jsdom',
