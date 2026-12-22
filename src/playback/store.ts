@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { FlightEvent } from '../flight/events.ts';
 import type { Trajectory } from '../trajectory/model.ts';
 import { DEFAULT_SPEED, clamp, timeRange } from './timeline.ts';
 
@@ -11,6 +12,8 @@ export interface LoadedTrajectory {
   trajectory: Trajectory;
   sourceName: string;
   warnings: string[];
+  /** Events reported by the source (a simulation); null means the dashboard derives them. */
+  events: FlightEvent[] | null;
   /** First and last sample time, seconds since the epoch. */
   start: number;
   end: number;
@@ -42,7 +45,12 @@ export interface AppState {
 
 export interface AppActions {
   beginLoad: (fileName: string) => void;
-  loadTrajectory: (trajectory: Trajectory, sourceName: string, warnings?: string[]) => void;
+  loadTrajectory: (
+    trajectory: Trajectory,
+    sourceName: string,
+    warnings?: string[],
+    events?: FlightEvent[] | null,
+  ) => void;
   /** Removes the trajectory from the scene, e.g. while a live simulation draws its own. */
   unloadTrajectory: () => void;
   failLoad: (fileName: string, errors: string[]) => void;
@@ -92,11 +100,11 @@ export const useAppStore = create<AppState & AppActions>()((set, get) => {
       set({ pendingLoad: fileName, loadFailure: null });
     },
 
-    loadTrajectory: (trajectory, sourceName, warnings = []) => {
+    loadTrajectory: (trajectory, sourceName, warnings = [], events = null) => {
       const { start, end } = timeRange(trajectory);
       const { loaded, seekRequest } = get();
       set({
-        loaded: { id: (loaded?.id ?? 0) + 1, trajectory, sourceName, warnings, start, end },
+        loaded: { id: (loaded?.id ?? 0) + 1, trajectory, sourceName, warnings, events, start, end },
         loadFailure: null,
         pendingLoad: null,
         isPlaying: false,

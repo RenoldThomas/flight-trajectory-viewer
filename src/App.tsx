@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { DASHBOARD_ID, Dashboard } from './dashboard/Dashboard.tsx';
+import { useDashboardStore } from './dashboard/store.ts';
 import { GlobeViewer } from './globe/GlobeViewer.tsx';
 import { LiveScene } from './globe/LiveScene.tsx';
 import { TrajectoryScene } from './globe/TrajectoryScene.tsx';
@@ -17,6 +19,8 @@ export function App() {
   const panelOpen = useSimStore((s) => s.panelOpen);
   const setPanelOpen = useSimStore((s) => s.setPanelOpen);
   const liveActive = useSimStore((s) => s.live !== null);
+  const dashboardOpen = useDashboardStore((s) => s.open);
+  const setDashboardOpen = useDashboardStore((s) => s.setOpen);
 
   useEffect(() => {
     // Show something immediately; StrictMode's second run finds a trajectory already loaded.
@@ -29,6 +33,16 @@ export function App() {
         <h1>Flight Trajectory Viewer</h1>
         <div className="header-actions">
           <TrajectoryLoader />
+          <button
+            type="button"
+            aria-expanded={dashboardOpen}
+            aria-controls={DASHBOARD_ID}
+            onClick={() => {
+              setDashboardOpen(!dashboardOpen);
+            }}
+          >
+            Dashboard
+          </button>
           <button
             type="button"
             aria-expanded={panelOpen}
@@ -54,6 +68,7 @@ export function App() {
             <LoadStatus />
             <LaunchSiteReadout />
           </main>
+          {dashboardOpen && <Dashboard />}
           {panelOpen && <ScenarioPanel />}
         </div>
       </DropZone>

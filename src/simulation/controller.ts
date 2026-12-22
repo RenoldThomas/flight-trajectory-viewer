@@ -2,6 +2,7 @@
  * Runs simulations and feeds the results to the stores. Plain functions, not hooks, so the
  * same code serves buttons, tests, and any later caller.
  */
+import { simulationEvents } from '../flight/events.ts';
 import { loadParsed } from '../loading/loadTrajectory.ts';
 import { useAppStore } from '../playback/store.ts';
 import {
@@ -91,7 +92,11 @@ export async function runSimulation(): Promise<void> {
     run: { status: 'succeeded', result: rest },
     service: { status: 'online', version: versionOf(sim().service) },
   });
-  loadParsed(`Simulation: ${trajectory.name}`, { ok: true, trajectory, warnings: [] });
+  loadParsed(
+    `Simulation: ${trajectory.name}`,
+    { ok: true, trajectory, warnings: [] },
+    simulationEvents(rest.events),
+  );
 }
 
 const versionOf = (service: ReturnType<typeof sim>['service']) =>
@@ -193,6 +198,16 @@ export function startLive(): void {
 }
 
 /** The stream finished: load it as a normal trajectory so it can be replayed. */
+/** The stream reports max q only in the summary; POST /simulate lists it as an event. */
+export function withMaxQ(
+  events: readonly SimEvent[],
+  summary: NonNullable<LiveState['summary']>,
+): SimEvent[] {
+  if (summary.max_q_pa <= 0 || events.some((e) => e.name === 'max_q')) return [...events];
+  const maxQ: SimEvent = { name: 'max_q', t_s: summary.max_q_time_s, alt_m: Number.NaN };
+  return [...events, maxQ].sort((a, b) => a.t_s - b.t_s);
+}
+
 function finishLive(id: number, summary: NonNullable<LiveState['summary']>): void {
   const live = sim().live;
   if (live?.id !== id || !live.header) return;
@@ -211,7 +226,11 @@ function finishLive(id: number, summary: NonNullable<LiveState['summary']>): voi
     live: null,
     run: { status: 'succeeded', result: { header, rows, events, summary } },
   });
-  loadParsed(`Simulation: ${parsed.trajectory.name}`, parsed);
+  loadParsed(
+    `Simulation: ${parsed.trajectory.name}`,
+    parsed,
+    simulationEvents(withMaxQ(events, summary)),
+  );
 }
 
 /** Stops a live run but keeps what it drew, so the partial path stays visible. */

@@ -1,16 +1,7 @@
 import { formatDistance } from '../telemetry/format.ts';
 import type { SimError, Summary } from './api.ts';
 
-export const EVENT_LABELS: Record<string, string> = {
-  rail_exit: 'Rail exit',
-  max_q: 'Max q',
-  burnout: 'Burnout',
-  apogee: 'Apogee',
-  impact: 'Impact',
-  max_time: 'Time limit reached',
-};
-
-export const eventLabel = (name: string): string => EVENT_LABELS[name] ?? name;
+export { EVENT_LABELS, eventLabel } from '../flight/events.ts';
 
 export const formatSeconds = (s: number): string => `${s.toFixed(1)} s`;
 

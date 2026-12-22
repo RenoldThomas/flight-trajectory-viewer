@@ -1,3 +1,4 @@
+import type { FlightEvent } from '../flight/events.ts';
 import { useAppStore } from '../playback/store.ts';
 import { parseTrajectoryFile, type ParseResult } from '../trajectory/parse.ts';
 import { ParseWorkerClient } from './parseWorkerClient.ts';
@@ -9,9 +10,9 @@ let parser: ParseWorkerClient | undefined;
 /** Incremented per load, so a slow file finishing after a newer load is dropped. */
 let latestLoad = 0;
 
-function applyResult(sourceName: string, result: ParseResult): void {
+function applyResult(sourceName: string, result: ParseResult, events?: FlightEvent[]): void {
   const store = useAppStore.getState();
-  if (result.ok) store.loadTrajectory(result.trajectory, sourceName, result.warnings);
+  if (result.ok) store.loadTrajectory(result.trajectory, sourceName, result.warnings, events);
   else store.failLoad(sourceName, result.errors);
 }
 
@@ -33,7 +34,7 @@ export function loadSample(id: string): void {
 }
 
 /** For anything else that produces a parsed trajectory (e.g. the simulation service). */
-export function loadParsed(sourceName: string, result: ParseResult): void {
+export function loadParsed(sourceName: string, result: ParseResult, events?: FlightEvent[]): void {
   latestLoad++;
-  applyResult(sourceName, result);
+  applyResult(sourceName, result, events);
 }
