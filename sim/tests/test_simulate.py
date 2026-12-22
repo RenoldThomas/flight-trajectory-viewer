@@ -5,7 +5,15 @@ from itertools import pairwise
 
 import pytest
 
-from flightsim.scenario import ConstantDrag, Environment, Launch, Scenario, Vehicle, WindEnu
+from flightsim.scenario import (
+    ConstantDrag,
+    Environment,
+    Launch,
+    Numerics,
+    Scenario,
+    Vehicle,
+    WindEnu,
+)
 from flightsim.simulate import COLUMNS, SimulationError, simulate
 
 
@@ -70,6 +78,19 @@ def test_wind_only_acts_through_the_air() -> None:
 def test_rail_length_zero_skips_rail_exit() -> None:
     result = simulate(Scenario(launch=Launch(rail_length_m=0)))
     assert "rail_exit" not in [e.name for e in result.events]
+
+
+@pytest.mark.parametrize("dt", [0.01, 0.025, 0.05, 0.1])
+def test_rail_exit_does_not_depend_on_the_step_size(dt: float) -> None:
+    # Rail exit used to snap to the end of a step: with dt = 0.05 it came 0.03 s late and moved
+    # the ground range by 0.8 km. It is now found inside the step.
+    reference = simulate(Scenario()).summary
+    run = simulate(Scenario(numerics=Numerics(dt_s=dt, output_interval_s=0.5))).summary
+    assert reference is not None and run is not None
+    assert run.rail_exit_time_s == pytest.approx(reference.rail_exit_time_s, abs=1e-6)
+    assert run.rail_exit_speed_mps == pytest.approx(reference.rail_exit_speed_mps, abs=1e-4)
+    assert run.ground_range_m == pytest.approx(reference.ground_range_m, abs=1.0)
+    assert run.apogee_m == pytest.approx(reference.apogee_m, abs=1.0)
 
 
 def test_thrust_below_weight_is_reported() -> None:

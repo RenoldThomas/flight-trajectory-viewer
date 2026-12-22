@@ -167,12 +167,13 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | Sim vs Kepler closed form (vacuum, 2 km/s)                               | apogee 0.003 mm, range 0.06 mm | M5          |
 | Sim energy drift, no drag or thrust (dt 0.1 s)                           | 2.5e-15 relative               | M5          |
 | RK4 observed convergence order                                           | 4.06–4.20                      | M5          |
-| Default scenario: apogee / range / flight time                           | 124.7 km / 82.1 km / 356.8 s   | M5          |
-| Default scenario run time (dt 0.02 s, Apple M5)                          | 0.58 s                         | M5          |
+| Default scenario: apogee / range / flight time                           | 124.7 km / 82.3 km / 356.7 s   | M10         |
+| Default scenario run time (dt 0.02 s, Apple M5)                          | 0.59 s (5 runs, 0.586–0.590 s) | M10         |
+| Default scenario: ground range change from dt 0.02 s to 0.1 s            | 0.4 m (690 m before the fix)   | M10         |
 | 1M-sample CSV (52.3 MB), longest main-thread block: worker / main thread | 346–369 ms / 1,179–1,191 ms    | M6          |
 | 1M-sample CSV, upload to loaded: worker / main thread                    | 1.32–1.40 s / 1.22–1.23 s      | M6          |
 | Live run of the default scenario at 10× (356.8 s flight)                 | 35.9–36.3 s (7 runs)           | M6          |
-| Dashboard vs simulator: Mach / dynamic pressure, max error               | 5.2e-6 / 0.025 Pa              | M7          |
+| Dashboard vs simulator: Mach / dynamic pressure, max error               | 5.1e-6 / 0.022 Pa              | M10         |
 | Dashboard vs simulator: acceleration (except at burnout)                 | within 1% + 0.05 m/s²          | M7          |
 | Dashboard data for 1M samples (Node, Apple M5)                           | 276–318 ms                     | M7          |
 | 1M-sample CSV with dashboard, longest main-thread block                  | 285–338 ms (5 runs)            | M7          |

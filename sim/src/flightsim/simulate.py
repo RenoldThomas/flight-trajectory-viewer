@@ -108,6 +108,35 @@ def _hermite(h0: float, v0: float, h1: float, v1: float, dt: float, s: float) ->
     )
 
 
+RAIL_EXIT_BISECTIONS = 50
+"""Halvings of the step when locating the rail exit: resolves it to dt / 2**50."""
+
+
+def _advance(
+    dynamics: Dynamics, t0: float, y0: State, h: float
+) -> tuple[State, tuple[Event, float] | None]:
+    """Integrate over [t0, t0 + h]. If the vehicle reaches the end of the launch rail inside the
+    interval, split the step there (found by bisection) so rail exit does not snap to a step
+    boundary; then the result does not depend on how dt lines up with the exit time.
+    Returns the state at t0 + h and, if the rail exit happened, its event and speed."""
+    y1 = rk4_step(dynamics.derivative, t0, y0, h)
+    rail = dynamics.rail_length_m
+    if not dynamics.on_rail or dynamics.distance_along_rail(y1) < rail:
+        return y1, None
+    lo, hi = 0.0, h
+    for _ in range(RAIL_EXIT_BISECTIONS):
+        mid = 0.5 * (lo + hi)
+        if dynamics.distance_along_rail(rk4_step(dynamics.derivative, t0, y0, mid)) >= rail:
+            hi = mid
+        else:
+            lo = mid
+    y_exit = rk4_step(dynamics.derivative, t0, y0, hi)
+    dynamics.on_rail = False
+    _, _, h_exit = ecef_to_geodetic(float(y_exit[0]), float(y_exit[1]), float(y_exit[2]))
+    y1 = rk4_step(dynamics.derivative, t0 + hi, y_exit, h - hi) if hi < h else y_exit
+    return y1, (Event("rail_exit", t0 + hi, h_exit), float(np.linalg.norm(y_exit[3:6])))
+
+
 def iter_simulation(scenario: Scenario) -> Iterator[StreamItem]:
     """Yield output samples and events as they happen; the last item is the Summary."""
     dynamics = Dynamics(scenario)
@@ -135,7 +164,10 @@ def iter_simulation(scenario: Scenario) -> Iterator[StreamItem]:
         t_next = step * dt
         if dynamics.burning and t_prev < burn_time <= t_next:
             # Split the step so thrust stops exactly at burnout, not inside an RK4 step.
-            y = rk4_step(dynamics.derivative, t_prev, y, burn_time - t_prev)
+            y, exited = _advance(dynamics, t_prev, y, burn_time - t_prev)
+            if exited:
+                rail_exit = (exited[0].t_s, exited[1])
+                yield exited[0]
             dynamics.burning = False
             if dynamics.on_rail:
                 raise SimulationError(
@@ -144,17 +176,13 @@ def iter_simulation(scenario: Scenario) -> Iterator[StreamItem]:
             _, _, h_burn = ecef_to_geodetic(float(y[0]), float(y[1]), float(y[2]))
             yield Event("burnout", burn_time, h_burn)
             if t_next > burn_time:
-                y = rk4_step(dynamics.derivative, burn_time, y, t_next - burn_time)
+                y, _ = _advance(dynamics, burn_time, y, t_next - burn_time)
         else:
-            y = rk4_step(dynamics.derivative, t_prev, y, dt)
+            y, exited = _advance(dynamics, t_prev, y, dt)
+            if exited:
+                rail_exit = (exited[0].t_s, exited[1])
+                yield exited[0]
         t = t_next
-
-        if dynamics.on_rail and dynamics.distance_along_rail(y) >= dynamics.rail_length_m:
-            dynamics.on_rail = False
-            speed = float(np.linalg.norm(y[3:6]))
-            rail_exit = (t, speed)
-            _, _, h_exit = ecef_to_geodetic(float(y[0]), float(y[1]), float(y[2]))
-            yield Event("rail_exit", t, h_exit)
 
         diag = dynamics.diagnostics(t, y)
         height = diag.height_m

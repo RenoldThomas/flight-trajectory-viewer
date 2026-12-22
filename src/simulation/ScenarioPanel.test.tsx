@@ -87,7 +87,10 @@ describe('ScenarioPanel', () => {
     const { user } = renderPanel();
     await user.click(screen.getByRole('button', { name: 'Run' }));
     const result = await screen.findByRole('region', { name: 'Simulation result' });
-    expect(within(result).getByText('Apogee').nextSibling).toHaveTextContent(/^124\.7\d km$/);
+    const apogeeKm = recorded.simulate.summary.apogee_m / 1000;
+    expect(within(result).getByText('Apogee').nextSibling).toHaveTextContent(
+      `${apogeeKm.toFixed(2)} km`,
+    );
     expect(app().loaded?.sourceName).toBe('Simulation: Sounding rocket (simulated)');
     expect(app().loaded?.trajectory.samples).toHaveLength(recorded.simulate.trajectory.rows.length);
     expect(app().loaded?.events?.map((e) => e.name)).toEqual([

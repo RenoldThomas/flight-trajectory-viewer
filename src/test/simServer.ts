@@ -24,6 +24,7 @@ export const recorded = {
   simulate: JSON.parse(simulateJson) as Json & {
     trajectory: { rows: number[][] };
     events: { name: string }[];
+    summary: { apogee_m: number };
   },
   field422: JSON.parse(field422Json) as Json,
   cannotFly422: JSON.parse(cannotFly422Json) as Json,

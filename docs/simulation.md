@@ -27,12 +27,14 @@ predictive.
 
 ### Phases and events
 
-The loop advances phases only at step boundaries, never inside an RK4 step, so the right-hand side
-stays smooth within each step:
+A phase never changes inside an RK4 step, so the right-hand side stays smooth within each step;
+the loop splits the step where a phase ends instead:
 
 - **On rail** until the vehicle has travelled `rail_length_m` along it. The rail removes every
-  acceleration component except the one along it, and stops the vehicle sliding backwards. If the
-  burn ends with the vehicle still on the rail, the run fails with an error (thrust < weight).
+  acceleration component except the one along it, and stops the vehicle sliding backwards. The
+  step in which the vehicle reaches the end of the rail is split there, at a time found by
+  bisection (to dt / 2⁵⁰). If the burn ends with the vehicle still on the rail, the run fails with
+  an error (thrust < weight).
 - **Burnout** splits the step exactly at `burn_time_s`.
 - **Apogee** is located by cubic Hermite interpolation between the two steps where vertical speed
   changes sign. **Impact** is linear interpolation to launch-site height.
@@ -47,7 +49,7 @@ limit stops the run first.
 | `test_atmosphere.py` | Temperature and pressure at the 1976 layer bases; sea-level ρ and speed of sound                                                                                   |
 | `test_frames.py`     | Shared vectors (below); 5,000 random geodetic ↔ ECEF round trips < 1 mm                                                                                            |
 | `test_dynamics.py`   | Vacuum ballistic apogee and range against the Kepler closed form (measured error 0.003 mm and 0.06 mm); energy drift (measured 2.5 × 10⁻¹⁵); RK4 convergence order |
-| `test_simulate.py`   | Event order, monotonic time and mass, drag lowers apogee, wind has no effect in vacuum, error on thrust < weight                                                   |
+| `test_simulate.py`   | Event order, monotonic time and mass, drag lowers apogee, wind has no effect in vacuum, error on thrust < weight, results independent of dt (0.01–0.1 s)           |
 | `test_golden.py`     | Default scenario matches `tests/golden/default_scenario.json` (rtol 10⁻⁹)                                                                                          |
 | `test_api.py`        | HTTP and WebSocket endpoints, validation errors, CORS allow-list                                                                                                   |
 
