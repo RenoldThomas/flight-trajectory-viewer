@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeTrajectory } from '../test/fixtures.ts';
 import { handleParseRequest, type ParseRequest, type ParseResponse } from './parseProtocol.ts';
 import { ParseWorkerClient } from './parseWorkerClient.ts';
@@ -93,5 +93,52 @@ describe('ParseWorkerClient', () => {
     expect(result.ok && result.trajectory.samples).toHaveLength(
       makeTrajectory().samples.length - 1,
     );
+  });
+  it('parses on the main thread when the worker cannot be constructed', async () => {
+    let calls = 0;
+    const client = new ParseWorkerClient(() => {
+      calls += 1;
+      throw new Error('blocked by policy');
+    });
+    expect((await client.parse(csvFile())).ok).toBe(true);
+    expect((await client.parse(csvFile())).ok).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it('passes parse errors through and ignores replies it did not ask for', async () => {
+    const { worker, client } = setup();
+    const result = client.parse(csvFile('bad.csv', 't_s,lat_deg\n0,40'));
+    worker.dispatchEvent(
+      new MessageEvent<ParseResponse>('message', {
+        data: { id: 99, ok: false, errors: ['stray'] },
+      }),
+    );
+    await worker.reply(0);
+    const settled = await result;
+    expect(settled.ok).toBe(false);
+    expect(!settled.ok && settled.errors).not.toContain('stray');
+  });
+});
+
+describe('ParseWorkerClient default factory', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('starts a module worker from the bundled script when Worker exists', () => {
+    const started: { url: string; options: WorkerOptions | undefined }[] = [];
+    vi.stubGlobal(
+      'Worker',
+      class extends FakeWorker {
+        constructor(url: URL, options?: WorkerOptions) {
+          super();
+          started.push({ url: url.href, options });
+        }
+      },
+    );
+    void new ParseWorkerClient().parse(csvFile());
+    expect(started).toHaveLength(1);
+    expect(started[0]?.url).toMatch(/\/parse\.worker\.ts\b/);
+    expect(started[0]?.options).toEqual({ type: 'module' });
   });
 });

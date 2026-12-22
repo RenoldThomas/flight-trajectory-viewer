@@ -109,6 +109,18 @@ describe('loading trajectories', () => {
     expect(result).toEqual({ ok: false, errors: ['"huge.csv" is 100.0 MB; the limit is 100 MB'] });
     expect(text).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [new Error('The file was moved'), 'The file was moved'],
+    ['disk gone', 'disk gone'],
+  ])('reports a file that cannot be read (%s)', async (thrown, detail) => {
+    const file = csvFile('x', 'moved.csv');
+    vi.spyOn(file, 'text').mockRejectedValue(thrown);
+    expect(await readTrajectoryFile(file)).toEqual({
+      ok: false,
+      errors: [`Could not read "moved.csv": ${detail}`],
+    });
+  });
 });
 
 describe('DropZone', () => {

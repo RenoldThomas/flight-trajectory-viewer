@@ -23,6 +23,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
     "samples": "node scripts/generate-samples.js",
     "test-vectors": "node scripts/generate-test-vectors.js"
   },
