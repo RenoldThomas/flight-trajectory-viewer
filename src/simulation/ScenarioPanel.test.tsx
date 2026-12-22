@@ -38,7 +38,7 @@ describe('ScenarioPanel', () => {
 
   it('checks the service when it opens', async () => {
     renderPanel();
-    expect(await screen.findByText(/Online \(v0\.3\.0\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Online \(v0\.4\.0\)/)).toBeInTheDocument();
   });
 
   it('explains how to start the service when it is not running', async () => {

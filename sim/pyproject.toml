@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "flightsim"
-version = "0.3.0"
+version = "0.4.0"
 description = "3-DOF point-mass flight simulator for generic vehicles, served over HTTP and WebSocket."
 license = "MIT"
 requires-python = ">=3.12"  # numpy 2.5 requires Python 3.12+

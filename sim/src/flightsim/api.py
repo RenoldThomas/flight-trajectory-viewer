@@ -2,6 +2,7 @@
 
 GET  /health     liveness and version
 POST /simulate   run a scenario, return the whole trajectory
+POST /ensemble   run a scenario many times with perturbed drag, thrust and wind; return the spread
 WS   /stream     run a scenario, stream samples and events as they are computed
 """
 
@@ -15,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import __version__
+from .ensemble import EnsembleRequest, Run, Spread, run_ensemble
 from .scenario import Scenario
 from .simulate import (
     COLUMNS,
@@ -85,6 +87,40 @@ class SimulationResponse(BaseModel):
     summary: SummaryOut
 
 
+class FactorsOut(BaseModel):
+    drag_scale: float
+    thrust_scale: float
+    wind_e_mps: float
+    wind_n_mps: float
+
+
+class EnsembleRunOut(BaseModel):
+    index: int
+    factors: FactorsOut
+    summary: SummaryOut | None
+    path: list[list[float]] = Field(description="[t_s, lat_deg, lon_deg, alt_m] rows")
+    error: str | None
+
+
+class SpreadOut(BaseModel):
+    mean: float
+    sd: float
+    min: float
+    p5: float
+    p50: float
+    p95: float
+    max: float
+
+
+class EnsembleResponse(BaseModel):
+    name: str
+    vehicle: str
+    epoch: str
+    nominal: EnsembleRunOut
+    runs: list[EnsembleRunOut]
+    spread: dict[str, SpreadOut | None]
+
+
 class StreamRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     scenario: Scenario = Scenario()
@@ -153,6 +189,44 @@ def simulate_endpoint(scenario: Scenario) -> SimulationResponse:
         ),
         events=[_event_out(e) for e in result.events],
         summary=_summary_out(result.summary),
+    )
+
+
+def _run_out(run: Run) -> EnsembleRunOut:
+    f = run.factors
+    return EnsembleRunOut(
+        index=run.index,
+        factors=FactorsOut(
+            drag_scale=f.drag_scale,
+            thrust_scale=f.thrust_scale,
+            wind_e_mps=f.wind_e_mps,
+            wind_n_mps=f.wind_n_mps,
+        ),
+        summary=_summary_out(run.summary) if run.summary else None,
+        path=run.path,
+        error=run.error,
+    )
+
+
+def _spread_out(spread: Spread | None) -> SpreadOut | None:
+    return SpreadOut(**vars(spread)) if spread else None
+
+
+@app.post("/ensemble")
+def ensemble_endpoint(request: EnsembleRequest) -> EnsembleResponse:
+    """Run the nominal scenario and every perturbed run, synchronously, in a worker thread."""
+    try:
+        result = run_ensemble(request)
+    except SimulationError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    scenario = request.scenario
+    return EnsembleResponse(
+        name=scenario.vehicle.name,
+        vehicle=scenario.vehicle.kind,
+        epoch=_epoch_iso(scenario),
+        nominal=_run_out(result.nominal),
+        runs=[_run_out(r) for r in result.runs],
+        spread={name: _spread_out(s) for name, s in result.spread.items()},
     )
 
 

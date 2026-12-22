@@ -16,7 +16,7 @@ const scenario = (() => {
 
 describe('simulation API client', () => {
   it('checks health', async () => {
-    expect(await client.health()).toEqual({ ok: true, value: { status: 'ok', version: '0.3.0' } });
+    expect(await client.health()).toEqual({ ok: true, value: { status: 'ok', version: '0.4.0' } });
   });
 
   it('returns a validated trajectory with events and summary', async () => {
