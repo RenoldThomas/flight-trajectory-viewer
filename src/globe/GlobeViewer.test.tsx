@@ -85,7 +85,12 @@ describe('GlobeViewer', () => {
     render(<GlobeViewer />);
 
     const options = fake.viewers[0]?.options;
-    expect(options?.baseLayer).toMatchObject({ provider: { kind: 'osm-provider' } });
+    expect(options?.baseLayer).toMatchObject({
+      provider: {
+        kind: 'osm-provider',
+        options: { url: 'https://tile.openstreetmap.org/', maximumLevel: 19 },
+      },
+    });
     expect(options?.terrain).toBeUndefined();
     expect(fake.ion.defaultAccessToken).toBe('');
   });

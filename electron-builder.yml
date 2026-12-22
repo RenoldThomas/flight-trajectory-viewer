@@ -13,8 +13,9 @@ files:
   # so no dependency is needed at run time (with them the archive was 157 MB).
   - '!node_modules/**'
 asar: true
-# No auto-updater, so no update metadata (latest-mac.yml, blockmaps, app-update.yml).
-# Releases are uploaded by hand with `gh release create`.
+# No auto-updater, so no update feed (latest-mac.yml, app-update.yml). electron-builder 26 still
+# writes a .blockmap next to the DMG and zip; they are not uploaded. Releases are uploaded by hand
+# with `gh release create`, DMG, zip and SHA256SUMS.txt only.
 publish: null
 # Electron fuses, flipped at package time before signing
 # (https://www.electronjs.org/docs/latest/tutorial/fuses).
@@ -28,6 +29,8 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 mac:
   category: public.app-category.education
+  # 1024 px PNG drawn from build/icon.svg; electron-builder converts it to .icns.
+  icon: build/icon.png
   # No spaces, so release commands need no quoting (and GitHub keeps the names as they are).
   artifactName: flight-trajectory-viewer-${version}-${arch}.${ext}
   target:

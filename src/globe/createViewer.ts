@@ -1,5 +1,5 @@
 import { ImageryLayer, Ion, OpenStreetMapImageryProvider, Terrain, Viewer } from 'cesium';
-import { OSM_TILE_URL, resolveImagery } from './imagery.ts';
+import { OSM_MAX_LEVEL, OSM_TILE_URL, resolveImagery } from './imagery.ts';
 
 /** Viewer options that do not depend on the imagery source. */
 const BASE_OPTIONS = {
@@ -33,7 +33,10 @@ export function createViewer(container: HTMLElement, ionToken: string | undefine
     });
   }
 
-  const osmProvider = new OpenStreetMapImageryProvider({ url: OSM_TILE_URL });
+  const osmProvider = new OpenStreetMapImageryProvider({
+    url: OSM_TILE_URL,
+    maximumLevel: OSM_MAX_LEVEL,
+  });
   return new Viewer(container, {
     ...BASE_OPTIONS,
     baseLayer: new ImageryLayer(osmProvider),

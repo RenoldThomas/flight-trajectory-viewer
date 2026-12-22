@@ -1,16 +1,15 @@
-// Generates the small synthetic sample trajectories in src/trajectory/samples/.
+// Generates the glider and drone samples in src/trajectory/samples/.
 // Run with: npm run samples
 //
 // These are ILLUSTRATIVE data for the viewer, not simulation results: simple flat-earth
 // kinematics mapped to latitude/longitude with a spherical-Earth approximation.
-// The Python simulator (M5) produces physically modelled trajectories.
+// The sounding-rocket sample comes from the Python simulator: sim/scripts/record_sample.py.
 
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const OUT_DIR = fileURLToPath(new URL('../src/trajectory/samples/', import.meta.url));
 const EARTH_RADIUS_M = 6_371_000;
-const G = 9.80665;
 const FT_PER_M = 1 / 0.3048;
 const DEG = Math.PI / 180;
 
@@ -22,59 +21,6 @@ function offsetToLatLon(origin, east, north) {
 }
 
 const fixed = (value, digits) => Number(value.toFixed(digits));
-
-function soundingRocket() {
-  const site = { lat: 37.8402, lon: -75.4788 }; // near a coastal launch range (approximate)
-  const elevation = 85 * DEG;
-  const azimuth = 110 * DEG; // clockwise from north
-  const thrustAccel = 65; // m/s^2 along the launch direction during the burn
-  const burnTime = 25; // s
-  const dt = 0.05;
-  const outputEvery = 2; // s
-
-  const dir = {
-    e: Math.cos(elevation) * Math.sin(azimuth),
-    n: Math.cos(elevation) * Math.cos(azimuth),
-    u: Math.sin(elevation),
-  };
-  let pos = { e: 0, n: 0, u: 0 };
-  let vel = { e: 0, n: 0, u: 0 };
-  const rows = [];
-  const steps = Math.round(outputEvery / dt);
-
-  for (let i = 0; ; i++) {
-    const t = i * dt;
-    if (i % steps === 0) {
-      const { lat, lon } = offsetToLatLon(site, pos.e, pos.n);
-      rows.push([
-        fixed(t, 2),
-        fixed(lat, 7),
-        fixed(lon, 7),
-        fixed(pos.u, 2),
-        fixed(vel.e, 3),
-        fixed(vel.n, 3),
-        fixed(vel.u, 3),
-      ]);
-    }
-    const a = t < burnTime ? thrustAccel : 0;
-    vel = { e: vel.e + a * dir.e * dt, n: vel.n + a * dir.n * dt, u: vel.u + (a * dir.u - G) * dt };
-    pos = { e: pos.e + vel.e * dt, n: pos.n + vel.n * dt, u: pos.u + vel.u * dt };
-    if (pos.u < 0 && t > burnTime) break;
-  }
-
-  const header = {
-    format: 'flight-trajectory/v1',
-    name: 'Sounding rocket (synthetic)',
-    vehicle: 'sounding-rocket',
-    epoch: '2026-06-01T15:00:00Z',
-    height_reference: 'WGS84_ELLIPSOID',
-    columns: ['t_s', 'lat_deg', 'lon_deg', 'alt_m', 've_mps', 'vn_mps', 'vu_mps'],
-  };
-  const head = JSON.stringify(header, null, 2).replace(/\n}$/, ',\n  "rows": [\n');
-  const body = rows.map((r) => `    ${JSON.stringify(r)}`).join(',\n');
-  writeFileSync(`${OUT_DIR}sounding-rocket.json`, `${head}${body}\n  ]\n}\n`);
-  return rows.length;
-}
 
 function glider() {
   const start = { lat: 40.4406, lon: -79.9959 };
@@ -178,6 +124,5 @@ function droneSurvey() {
   return lines.length - 6;
 }
 
-console.log(`sounding-rocket.json: ${soundingRocket()} samples`);
 console.log(`glider.csv: ${glider()} samples`);
 console.log(`drone-survey.csv: ${droneSurvey()} samples`);

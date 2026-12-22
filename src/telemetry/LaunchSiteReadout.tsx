@@ -12,7 +12,8 @@ export function LaunchSiteReadout() {
   const { site, enu, groundRange, bearing, height } = relativeToLaunchSite(trajectory, currentTime);
 
   return (
-    <section className="readout" aria-label="Position relative to launch site">
+    // Focusable so it can be scrolled from the keyboard when the globe is too short for it.
+    <section className="readout" aria-label="Position relative to launch site" tabIndex={0}>
       <h2>From launch site</h2>
       <p className="readout-site">
         {formatLatLon(site.lat, site.lon)}, {formatDistance(site.height)} HAE

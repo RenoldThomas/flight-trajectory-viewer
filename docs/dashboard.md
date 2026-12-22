@@ -88,7 +88,7 @@ building the scene, the page froze for 607 ms in one measured load.
 # Exported by Flight Trajectory Viewer from: sounding-rocket.json
 # Velocity: from the source.
 # Mach and q assume still air (USSA-1976); accel is specific force on a non-rotating Earth.
-# name: Sounding rocket (synthetic)
+# name: Sounding rocket (simulated)
 # vehicle: sounding-rocket
 # epoch: 2026-06-01T15:00:00Z
 # height_reference: WGS84_ELLIPSOID
