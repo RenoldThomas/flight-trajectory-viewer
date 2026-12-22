@@ -1,8 +1,14 @@
 import { Cartesian3, Cartographic, Color, JulianDate, type Entity } from 'cesium';
 import { describe, expect, it } from 'vitest';
 import { summarize } from '../compare/summary.ts';
+import { EnsembleResponseSchema } from '../simulation/api.ts';
+import { recorded } from '../test/simServer.ts';
 import { makeTrajectory } from '../test/fixtures.ts';
-import { buildOverlayEntities, MAX_OVERLAY_POINTS } from './overlayEntities.ts';
+import {
+  buildEnsembleEntities,
+  buildOverlayEntities,
+  MAX_OVERLAY_POINTS,
+} from './overlayEntities.ts';
 
 const now = JulianDate.now();
 const positionsOf = (entity: Entity | undefined) =>
@@ -41,5 +47,29 @@ describe('buildOverlayEntities', () => {
     const long = makeTrajectory({ samples });
     const [path] = buildOverlayEntities({ ...overlay, trajectory: long, summary: summarize(long) });
     expect(positionsOf(path)).toHaveLength(MAX_OVERLAY_POINTS);
+  });
+});
+
+describe('buildEnsembleEntities', () => {
+  const result = EnsembleResponseSchema.parse(recorded.ensemble);
+
+  it('draws every run that flew, plus the nominal path and its label', () => {
+    const entities = buildEnsembleEntities(result, 'ensemble-1');
+    const runs = entities.filter((e) => e.id.startsWith('ensemble-1-run-'));
+    expect(runs).toHaveLength(result.runs.filter((r) => r.path.length >= 2).length);
+    const nominal = entities.find((e) => e.id === 'ensemble-1-nominal');
+    expect(positionsOf(nominal)).toHaveLength(result.nominal.path.length);
+    const label = entities.find((e) => e.id === 'ensemble-1-nominal-label');
+    expect(label?.label?.text?.getValue(now)).toBe(`${result.name}: nominal`);
+    const top = Math.max(...result.nominal.path.map((p) => p[3]));
+    expect(heightOf(label?.position?.getValue(now) as Cartesian3)).toBeCloseTo(top, 3);
+  });
+
+  it('skips runs that could not fly', () => {
+    const [run] = result.runs;
+    if (!run) throw new Error('fixture has no runs');
+    const failed = { ...result, runs: [{ ...run, path: [], summary: null }] };
+    const ids = buildEnsembleEntities(failed, 'e').map((e) => e.id);
+    expect(ids.filter((id) => id.includes('-run-'))).toEqual([]);
   });
 });

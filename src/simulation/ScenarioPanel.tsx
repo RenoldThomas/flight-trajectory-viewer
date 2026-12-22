@@ -1,5 +1,6 @@
 import { SIM_API_URL } from './api.ts';
 import { runSimulation, startLive } from './controller.ts';
+import { EnsembleSection } from './EnsembleSection.tsx';
 import { LiveProgress } from './LiveProgress.tsx';
 import { NumberField } from './NumberField.tsx';
 import { RunStatus, ServiceStatus } from './RunStatus.tsx';
@@ -164,6 +165,7 @@ export function ScenarioPanel() {
 
       <RunStatus />
       <LiveProgress />
+      <EnsembleSection />
     </aside>
   );
 }

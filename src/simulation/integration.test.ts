@@ -73,6 +73,26 @@ describe.skipIf(!url)(
       expect(streamed).toEqual(posted.value.rows);
     });
 
+    it('runs a small ensemble whose nominal run matches POST /simulate', async () => {
+      const request = defaultRequest();
+      const coarse = { ...request, numerics: { ...request.numerics, dt_s: 0.1 } };
+      const [ensemble, single] = await Promise.all([
+        client.ensemble({
+          scenario: coarse,
+          runs: 4,
+          seed: 1,
+          perturbations: { drag_scale_sd: 0.05, thrust_scale_sd: 0.02, wind_sd_mps: 2 },
+        }),
+        client.simulate(coarse),
+      ]);
+      if (!ensemble.ok) throw new Error(ensemble.error.message);
+      if (!single.ok) throw new Error(single.error.message);
+      expect(ensemble.value.nominal.summary).toEqual(single.value.summary);
+      expect(ensemble.value.runs).toHaveLength(4);
+      const spread = ensemble.value.spread.apogee_m;
+      expect(spread?.min).toBeLessThanOrEqual(spread?.max ?? NaN);
+    });
+
     it('maps a rejected scenario back to the field', async () => {
       const request = defaultRequest();
       const events = await stream(serviceUrl, {

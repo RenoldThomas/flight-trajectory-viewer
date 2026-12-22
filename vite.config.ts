@@ -76,7 +76,7 @@ export default defineConfig({
         [
           'src/{geo,flight,trajectory,telemetry}/**/*.ts',
           'src/playback/{store,timeline}.ts',
-          'src/simulation/{api,scenario,units,liveSession}.ts',
+          'src/simulation/{api,scenario,units,liveSession,ensembleDraft}.ts',
           'src/compare/{summary,format,store,actions}.ts',
           'src/loading/{parseProtocol,parseWorkerClient,readFile}.ts',
           'electron/{config,readTrajectory}.ts',
