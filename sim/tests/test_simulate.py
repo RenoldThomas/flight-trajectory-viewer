@@ -90,3 +90,8 @@ def test_max_time_stops_the_run() -> None:
     assert result.summary is not None
     assert result.summary.termination == "max_time"
     assert result.events[-1].name == "max_time"
+
+
+def test_output_has_no_negative_zero(default_run) -> None:  # type: ignore[no-untyped-def]
+    # -0.0 survives into JSON as "-0.0"; the impact row used to have alt_m = -0.0.
+    assert not any(math.copysign(1.0, v) < 0 and v == 0 for row in default_run.rows for v in row)

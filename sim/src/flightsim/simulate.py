@@ -71,23 +71,28 @@ class SimulationResult:
     summary: Summary | None = None
 
 
+def _round(value: float, digits: int) -> float:
+    """Round for output; `+ 0.0` turns a rounded -0.0 into 0.0 (JSON would show "-0.0")."""
+    return round(value, digits) + 0.0
+
+
 def _row(dynamics: Dynamics, t: float, y: State) -> SampleRow:
     lat, lon, height = ecef_to_geodetic(float(y[0]), float(y[1]), float(y[2]))
     v_enu = enu_basis(lat, lon) @ y[3:6]
     d = dynamics.diagnostics(t, y)
     return SampleRow(
         (
-            round(t, 6),
-            round(lat, 9),
-            round(lon, 9),
-            round(height, 4),
-            round(float(v_enu[0]), 4),
-            round(float(v_enu[1]), 4),
-            round(float(v_enu[2]), 4),
-            round(float(y[6]), 4),
-            round(d.mach, 5),
-            round(d.dynamic_pressure_pa, 3),
-            round(d.specific_force_mps2, 4),
+            _round(t, 6),
+            _round(lat, 9),
+            _round(lon, 9),
+            _round(height, 4),
+            _round(float(v_enu[0]), 4),
+            _round(float(v_enu[1]), 4),
+            _round(float(v_enu[2]), 4),
+            _round(float(y[6]), 4),
+            _round(d.mach, 5),
+            _round(d.dynamic_pressure_pa, 3),
+            _round(d.specific_force_mps2, 4),
         )
     )
 

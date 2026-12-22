@@ -1,0 +1,17 @@
+{
+ "detail": [
+  {
+   "type": "less_than_equal",
+   "loc": [
+    "body",
+    "launch",
+    "elevation_deg"
+   ],
+   "msg": "Input should be less than or equal to 90",
+   "input": 120,
+   "ctx": {
+    "le": 90.0
+   }
+  }
+ ]
+}

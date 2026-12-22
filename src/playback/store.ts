@@ -30,6 +30,8 @@ export interface SeekRequest {
 export interface AppState {
   loaded: LoadedTrajectory | null;
   loadFailure: LoadFailure | null;
+  /** Name of a file being read and parsed, shown while the parse worker runs. */
+  pendingLoad: string | null;
   isPlaying: boolean;
   speed: number;
   /** Playback time in seconds since the trajectory epoch (same axis as sample `t`). */
@@ -39,7 +41,10 @@ export interface AppState {
 }
 
 export interface AppActions {
+  beginLoad: (fileName: string) => void;
   loadTrajectory: (trajectory: Trajectory, sourceName: string, warnings?: string[]) => void;
+  /** Removes the trajectory from the scene, e.g. while a live simulation draws its own. */
+  unloadTrajectory: () => void;
   failLoad: (fileName: string, errors: string[]) => void;
   dismissLoadFailure: () => void;
   play: () => void;
@@ -57,6 +62,7 @@ export interface AppActions {
 export const initialAppState: AppState = {
   loaded: null,
   loadFailure: null,
+  pendingLoad: null,
   isPlaying: false,
   speed: DEFAULT_SPEED,
   currentTime: 0,
@@ -82,20 +88,29 @@ export const useAppStore = create<AppState & AppActions>()((set, get) => {
   return {
     ...initialAppState,
 
+    beginLoad: (fileName) => {
+      set({ pendingLoad: fileName, loadFailure: null });
+    },
+
     loadTrajectory: (trajectory, sourceName, warnings = []) => {
       const { start, end } = timeRange(trajectory);
       const { loaded, seekRequest } = get();
       set({
         loaded: { id: (loaded?.id ?? 0) + 1, trajectory, sourceName, warnings, start, end },
         loadFailure: null,
+        pendingLoad: null,
         isPlaying: false,
         currentTime: start,
         seekRequest: { id: (seekRequest?.id ?? 0) + 1, time: start },
       });
     },
 
+    unloadTrajectory: () => {
+      set({ loaded: null, isPlaying: false, currentTime: 0, seekRequest: null });
+    },
+
     failLoad: (fileName, errors) => {
-      set({ loadFailure: { fileName, errors } });
+      set({ loadFailure: { fileName, errors }, pendingLoad: null });
     },
 
     dismissLoadFailure: () => {

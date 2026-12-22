@@ -1,0 +1,80 @@
+// @vitest-environment node
+/**
+ * Against a real simulation service, not mocks. Skipped unless VITE_SIM_INTEGRATION_URL is set:
+ *
+ *   (cd sim && .venv/bin/uvicorn flightsim.api:app --port 8000) &
+ *   VITE_SIM_INTEGRATION_URL=http://127.0.0.1:8000 npx vitest run src/simulation/integration.test.ts
+ *
+ * CI runs it in the "integration" job.
+ */
+import { describe, expect, it } from 'vitest';
+import { createSimClient } from './api.ts';
+import { LiveSession, type LiveSessionEvent } from './liveSession.ts';
+import { defaultDraft, validateDraft, type ScenarioRequest } from './scenario.ts';
+
+const url = import.meta.env.VITE_SIM_INTEGRATION_URL;
+
+function defaultRequest(): ScenarioRequest {
+  const result = validateDraft(defaultDraft());
+  if (!result.ok) throw new Error('default draft is invalid');
+  return result.request;
+}
+
+function stream(serviceUrl: string, request: unknown): Promise<LiveSessionEvent[]> {
+  const events: LiveSessionEvent[] = [];
+  return new Promise((resolve) => {
+    new LiveSession({
+      url: createSimClient(serviceUrl).streamUrl,
+      request: request as never,
+      backoff: { baseMs: 100, maxMs: 200, maxRetries: 1 },
+      onEvent: (event) => {
+        events.push(event);
+        if (event.type === 'status' && ['done', 'failed', 'cancelled'].includes(event.status)) {
+          resolve(events);
+        }
+      },
+    }).start();
+  });
+}
+
+describe.skipIf(!url)('simulation service integration', () => {
+  // The describe body runs even when skipped, so never build a client from an empty URL.
+  const serviceUrl = url ?? 'http://skipped.invalid';
+  const client = createSimClient(serviceUrl);
+
+  it('is healthy', async () => {
+    expect(await client.health()).toMatchObject({ ok: true, value: { status: 'ok' } });
+  });
+
+  it('simulates the default scenario', async () => {
+    const result = await client.simulate(defaultRequest());
+    if (!result.ok) throw new Error(result.error.message);
+    expect(result.value.summary.apogee_m).toBeGreaterThan(100_000);
+    expect(result.value.events.at(-1)?.name).toBe('impact');
+    expect(result.value.trajectory.samples.length).toBe(result.value.rows.length);
+  });
+
+  it('streams exactly the rows that POST /simulate returns', async () => {
+    const request = defaultRequest();
+    const [posted, events] = await Promise.all([
+      client.simulate(request),
+      stream(serviceUrl, { scenario: request, realtime_factor: null, batch_size: 50 }),
+    ]);
+    if (!posted.ok) throw new Error(posted.error.message);
+    const streamed = events.flatMap((e) => (e.type === 'samples' ? e.rows : []));
+    expect(events.at(-1)).toMatchObject({ type: 'status', status: 'done' });
+    expect(streamed).toEqual(posted.value.rows);
+  });
+
+  it('maps a rejected scenario back to the field', async () => {
+    const request = defaultRequest();
+    const events = await stream(serviceUrl, {
+      scenario: { ...request, launch: { ...request.launch, lat_deg: 100 } },
+      realtime_factor: null,
+    });
+    expect(events.at(-2)).toMatchObject({
+      type: 'failed',
+      error: { kind: 'rejected', issues: [{ path: ['scenario', 'launch', 'lat_deg'] }] },
+    });
+  });
+});

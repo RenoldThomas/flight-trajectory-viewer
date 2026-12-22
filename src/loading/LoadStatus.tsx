@@ -6,6 +6,15 @@ export function LoadStatus() {
   const failure = useAppStore((s) => s.loadFailure);
   const warnings = useAppStore((s) => s.loaded?.warnings);
   const dismiss = useAppStore((s) => s.dismissLoadFailure);
+  const pending = useAppStore((s) => s.pendingLoad);
+
+  if (pending) {
+    return (
+      <div className="load-status" role="status">
+        Reading {pending}…
+      </div>
+    );
+  }
 
   if (failure) {
     return (

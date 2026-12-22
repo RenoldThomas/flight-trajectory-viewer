@@ -86,6 +86,50 @@ CORS allows `http://localhost:5173`, `http://localhost:4173` and
 `https://renoldthomas.github.io` by default. Override with a comma-separated
 `FLIGHTSIM_ALLOWED_ORIGINS`.
 
+## From the web app
+
+**Simulate…** in the header opens a scenario form. With the service running (see above), **Run**
+calls `POST /simulate` and loads the result on the globe for normal playback. **Run live** streams
+it over `/stream` and draws the path as rows arrive, at the chosen pace (1×, 10×, 50× real time,
+or as fast as possible). When the stream is done, the result is loaded the same way. The form
+keeps working without the service: it says the service is not reachable and how to start it.
+
+- **Units.** Values are typed in SI or imperial (ft, lb, lbf, ft², ft/s); requests are always SI.
+  Switching systems converts what was typed.
+- **Validation.** One table in `src/simulation/scenario.ts` holds each field's label, unit,
+  limits, and default; it builds the zod request schema and the error messages. The limits
+  mirror `scenario.py`, and the service re-validates everything: its 422 errors are mapped back
+  onto the same fields (including pydantic's `vehicle.drag.constant.cd` style locations).
+- **Responses** are validated with zod before use (`src/simulation/api.ts`), and the trajectory
+  goes through the same parser as an uploaded file. Errors are typed: unreachable, timed out
+  (30 s), rejected (422 / close 1008), other HTTP status, or a response of the wrong shape.
+- **Live connection** (`src/simulation/liveSession.ts`): connecting → streaming → done, with
+  reconnecting / failed / cancelled. A dropped connection is retried with exponential backoff
+  (500 ms doubling to 8 s, each scaled by a random factor in [0.5, 1), at most 5 reconnects per
+  run), and a socket that has not opened within 10 s counts as a failed attempt. The service keeps
+  no state between connections and the simulation is deterministic, so a reconnect restarts the
+  run and the rows already shown are discarded. A rejected scenario, a malformed message, or a
+  normal close after `done` is not retried.
+
+The service URL comes from `VITE_SIM_API_URL` (default `http://localhost:8000`). The default CORS
+allow-list covers the Vite dev server (5173) and preview (4173). Calling it from the hosted demo
+(an HTTPS page calling `http://localhost`) depends on the browser and has not been tested.
+
+### Testing the client
+
+- **Mocked network (MSW 3).** `src/test/simServer.ts` replays responses recorded from the real
+  service into `test-vectors/api/` by `sim/scripts/record_api_fixtures.py`.
+  `sim/tests/test_api_fixtures.py` fails when the service's output no longer matches the
+  recordings, so the mocks cannot quietly drift from the API.
+- **Real service.** `src/simulation/integration.test.ts` runs only when
+  `VITE_SIM_INTEGRATION_URL` is set; CI's `integration` job starts uvicorn and runs it. It checks
+  that `/stream` sends exactly the rows `POST /simulate` returns.
+
+```bash
+(cd sim && .venv/bin/uvicorn flightsim.api:app --port 8000) &
+VITE_SIM_INTEGRATION_URL=http://127.0.0.1:8000 npx vitest run src/simulation/integration.test.ts
+```
+
 ## API
 
 Every scenario field has a default, so `{}` is a valid scenario. Unknown fields are rejected.

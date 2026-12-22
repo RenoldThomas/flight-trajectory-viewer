@@ -97,3 +97,29 @@ describe('playback store', () => {
     expect(store().cameraMode).toBe('chase');
   });
 });
+
+describe('loading state', () => {
+  beforeEach(() => {
+    useAppStore.setState(initialAppState);
+  });
+
+  it('tracks a pending file until it loads or fails', () => {
+    store().beginLoad('big.csv');
+    expect(store().pendingLoad).toBe('big.csv');
+    store().loadTrajectory(makeTrajectory(), 'big.csv');
+    expect(store().pendingLoad).toBeNull();
+
+    store().beginLoad('bad.csv');
+    store().failLoad('bad.csv', ['nope']);
+    expect(store().pendingLoad).toBeNull();
+  });
+
+  it('unloads the trajectory and stops playback', () => {
+    store().loadTrajectory(makeTrajectory(), 'a.csv');
+    store().play();
+    store().unloadTrajectory();
+    expect(store()).toMatchObject({ loaded: null, isPlaying: false, seekRequest: null });
+    store().play();
+    expect(store().isPlaying).toBe(false);
+  });
+});

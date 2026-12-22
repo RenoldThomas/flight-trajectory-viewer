@@ -19,9 +19,15 @@ export function sideViewHeading(trajectory: Trajectory): number {
   const north = (last.lat - first.lat) * METERS_PER_DEGREE;
   const east = (last.lon - first.lon) * METERS_PER_DEGREE * Math.cos(meanLat);
   if (Math.hypot(north, east) < MIN_GROUND_DISTANCE_M) return 0;
-  const bearing = Math.atan2(east, north);
+  return sideViewHeadingForBearing(Math.atan2(east, north));
+}
+
+/** Heading that views a flight going toward `bearing` (radians from north) from its side. */
+export function sideViewHeadingForBearing(bearing: number): number {
   return CesiumMath.zeroToTwoPi(bearing - Math.PI / 2);
 }
+
+export const SIDE_VIEW_PITCH = INITIAL_PITCH;
 
 /** Initial camera offset for a newly loaded trajectory; range 0 lets Cesium fit the path. */
 export function initialView(trajectory: Trajectory): HeadingPitchRange {
