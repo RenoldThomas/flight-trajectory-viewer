@@ -14,9 +14,9 @@ with charts synced to playback, and a minimal macOS desktop build (Electron).
 <sub>Recorded from the production build in headless Chrome with software WebGL rendering, so the
 GIF's frame rate is not representative of a real GPU.</sub>
 
-> **Status:** early development (M9: quality pass). Trajectories load from bundled samples,
-> your own CSV/JSON files, or the local simulation service, and replay on the globe with charts,
-> in the browser or a macOS app.
+> **Status:** early development (M10: comparison and ensembles). Trajectories load from bundled
+> samples, your own CSV/JSON files, or the local simulation service, and replay on the globe with
+> charts, in the browser or a macOS app.
 
 ## What works today
 
@@ -47,6 +47,13 @@ GIF's frame rate is not representative of a real GPU.</sub>
   `invoke`/`handle` IPC, served from a custom `app://` scheme with a Content-Security-Policy, and
   security fuses flipped. Unsigned (ad-hoc), not notarized
   ([security, checks, and Gatekeeper](docs/desktop.md))
+- **Comparison:** keep up to three trajectories on the globe next to the loaded one, each named
+  and in its own color, with a table of apogee, ground range and flight time and their differences
+  from the loaded trajectory ([how it works](docs/compare.md))
+- **Ensembles:** fly a scenario up to 200 times with random changes to drag, thrust and wind (seeded,
+  so repeatable), draw every run, and get the spread of apogee, ground range, flight time and max
+  dynamic pressure (nominal, median, 5th–95th percentile, SD); a sensitivity view of a generic
+  vehicle ([model and measured sensitivities](docs/simulation.md#ensembles))
 - **Quality checks:** coverage thresholds of 80% per library module (web and Python), Playwright
   end-to-end tests on the production build (load a sample and play it, keyboard-only playback,
   scrubbing and event seeking, and an axe WCAG 2.2 AA scan of the viewer and the scenario panel),
@@ -64,7 +71,7 @@ GIF's frame rate is not representative of a real GPU.</sub>
   relative to the first sample
 - **Simulation service** (`sim/`, Python, FastAPI): 3-DOF point mass with RK4, inverse-square
   gravity, 1976 standard atmosphere, Mach-dependent drag, thrust with mass depletion, constant
-  wind; `POST /simulate`, `WS /stream`, `GET /health`; verified against the Kepler closed form, an
+  wind; `POST /simulate`, `POST /ensemble`, `WS /stream`, `GET /health`; verified against the Kepler closed form, an
   energy-conservation check, RK4 order, and a golden file
   ([model and API](docs/simulation.md))
 - **Shared test vectors:** one CesiumJS-generated file checks both the TypeScript and Python
@@ -152,15 +159,15 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 
 | Metric                                                                   | Value                          | Measured at |
 | ------------------------------------------------------------------------ | ------------------------------ | ----------- |
-| Unit tests, web (Vitest)                                                 | 419 (40 files)                 | M9          |
-| End-to-end tests (Playwright: smoke, keyboard, axe)                      | 4 (3 files)                    | M9          |
-| Coverage, web (statements / branches, all measured files)                | 95.4% / 84.5%                  | M9          |
-| Coverage, simulation service (statements and branches)                   | 96.4%                          | M9          |
-| axe WCAG 2.2 AA violations (viewer, scenario panel)                      | 0                              | M9          |
-| Integration tests, web client vs real service                            | 4 (CI job `integration`)       | M6          |
-| Unit tests, simulation service (pytest)                                  | 75 (8 files)                   | M7          |
-| Production JS, main page (minified)                                      | 4,647.39 kB (1,274.60 kB gzip) | M9          |
-| … of which app code, the only chunk an app-only redeploy changes         | 95.68 kB (33.99 kB gzip)       | M9          |
+| Unit tests, web (Vitest)                                                 | 452 (45 files)                 | M10         |
+| End-to-end tests (Playwright: smoke, keyboard, axe)                      | 5 (3 files)                    | M10         |
+| Coverage, web (statements / branches, all measured files)                | 95.5% / 84.8%                  | M10         |
+| Coverage, simulation service (statements and branches)                   | 97.3%                          | M10         |
+| axe WCAG 2.2 AA violations (viewer, scenario panel, compare panel)       | 0                              | M10         |
+| Integration tests, web client vs real service                            | 5 (CI job `integration`)       | M10         |
+| Unit tests, simulation service (pytest)                                  | 94 (9 files)                   | M10         |
+| Production JS, main page (minified)                                      | 4,664.35 kB (1,279.30 kB gzip) | M10         |
+| … of which app code, the only chunk an app-only redeploy changes         | 109.75 kB (37.79 kB gzip)      | M10         |
 | Parse worker bundle (minified)                                           | 97.37 kB                       | M6          |
 | Geodetic ↔ ECEF round trip, 10,000 random pts                            | < 1 mm                         | M4          |
 | Spherical range vs ellipsoidal geodesic, worst                           | 0.55% (5,000 random pairs)     | M4          |
@@ -170,6 +177,8 @@ secret `VITE_CESIUM_ION_TOKEN` switches the demo from OpenStreetMap to Cesium io
 | Default scenario: apogee / range / flight time                           | 124.7 km / 82.3 km / 356.7 s   | M10         |
 | Default scenario run time (dt 0.02 s, Apple M5)                          | 0.59 s (5 runs, 0.586–0.590 s) | M10         |
 | Default scenario: ground range change from dt 0.02 s to 0.1 s            | 0.4 m (690 m before the fix)   | M10         |
+| Ensemble of the default scenario, 30 runs, through the service           | 22.1–22.5 s (3 requests)       | M10         |
+| Default ensemble (drag 5%, thrust 2%, wind 2 m/s), ground range 5th–95th | 34.5–170.6 km (100 runs)       | M10         |
 | 1M-sample CSV (52.3 MB), longest main-thread block: worker / main thread | 346–369 ms / 1,179–1,191 ms    | M6          |
 | 1M-sample CSV, upload to loaded: worker / main thread                    | 1.32–1.40 s / 1.22–1.23 s      | M6          |
 | Live run of the default scenario at 10× (356.8 s flight)                 | 35.9–36.3 s (7 runs)           | M6          |
