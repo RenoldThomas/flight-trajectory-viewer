@@ -7,9 +7,17 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'release', 'node_modules', '**/.venv']),
+  globalIgnores([
+    'dist',
+    'dist-app',
+    'dist-electron',
+    'coverage',
+    'release',
+    'node_modules',
+    '**/.venv',
+  ]),
   {
-    files: ['**/*.{ts,tsx}'],
+    files: ['**/*.{ts,tsx,cts}'],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -27,9 +35,10 @@ export default defineConfig([
   },
   {
     // Cesium's .d.ts declares interface-like types (Property, MaterialProperty, ImageryProvider, …)
-    // as classes that the concrete implementations do not `extend`, so this rule reports every
-    // valid Cesium property assignment. It stays on everywhere else.
-    files: ['src/globe/**/*.{ts,tsx}'],
+    // as classes that the concrete implementations do not `extend`, and Electron's returns class
+    // instances from factories (Menu.buildFromTemplate, BrowserWindow.fromWebContents), so this
+    // rule reports valid code in both. It stays on everywhere else.
+    files: ['src/globe/**/*.{ts,tsx}', 'electron/**/*.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
@@ -42,6 +51,11 @@ export default defineConfig([
         { paths: [{ name: 'cesium', message: 'src/geo must not depend on CesiumJS.' }] },
       ],
     },
+  },
+  {
+    // Electron main process and preload run in Node, not the browser.
+    files: ['electron/**/*.{ts,cts}'],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ['**/*.js'],

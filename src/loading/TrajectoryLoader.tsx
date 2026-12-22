@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { desktopBridge, openWithDesktopDialog } from '../desktop/bridge.ts';
 import { useAppStore } from '../playback/store.ts';
 import { loadSample, loadTrajectoryFile } from './loadTrajectory.ts';
 import { SAMPLES } from './samples.ts';
@@ -29,7 +30,15 @@ export function TrajectoryLoader() {
           ))}
         </select>
       </label>
-      <button type="button" onClick={() => inputRef.current?.click()}>
+      <button
+        type="button"
+        onClick={() => {
+          // The desktop app uses its native dialog through the preload bridge.
+          const bridge = desktopBridge();
+          if (bridge) void openWithDesktopDialog(bridge);
+          else inputRef.current?.click();
+        }}
+      >
         Open file…
       </button>
       <input

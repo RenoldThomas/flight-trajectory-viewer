@@ -3,6 +3,8 @@ node_modules/
 
 # build and test output
 dist/
+dist-app/
+dist-electron/
 release/
 coverage/
 *.tsbuildinfo
