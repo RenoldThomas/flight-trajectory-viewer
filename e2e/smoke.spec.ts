@@ -21,3 +21,31 @@ test('loads the default sample and plays it', async ({ page }) => {
 
   expect(errors).toEqual([]);
 });
+
+test.describe('in a short window with the dashboard open', () => {
+  test.use({ viewport: { width: 800, height: 600 } });
+
+  test('keeps the launch-site readout inside the globe', async ({ page }) => {
+    await page.goto('./');
+    const globe = page.locator('.drop-zone');
+    const readout = page.getByRole('region', { name: 'Position relative to launch site' });
+    await expect(readout).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    const [g, r] = await Promise.all([globe.boundingBox(), readout.boundingBox()]);
+    if (!g || !r) throw new Error('missing layout');
+    expect(r.y).toBeGreaterThanOrEqual(g.y);
+    expect(r.y + r.height).toBeLessThanOrEqual(g.y + g.height);
+
+    // It used to cover these two buttons.
+    await page.getByRole('button', { name: 'Compare' }).click({ trial: true, timeout: 2_000 });
+    await page.getByRole('button', { name: 'Dashboard' }).click({ timeout: 2_000 });
+    await expect(page.getByRole('button', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});
