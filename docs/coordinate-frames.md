@@ -108,14 +108,19 @@ The panel **From launch site** shows the vehicle relative to the first sample:
 The vehicle position at the playback time is interpolated linearly in ECEF between samples, the
 same scheme as Cesium's default `SampledPositionProperty`.
 
-A worked check with the sounding-rocket sample at T+2:50 (near apogee): East 21.41 km, North
-−7.73 km, Up 113.22 km, ground range 22.32 km, bearing 109.9°, height 113.26 km.
+A worked check with the sounding-rocket sample at T+2:56 (near apogee): East 39.95 km, North
+−13.37 km, Up 124.55 km, ground range 41.24 km, bearing 108.6°, height 124.68 km.
 
-- The bearing matches the 110° launch azimuth used to generate the sample.
-- Up is 0.04 km less than the height because the surface curves away from the tangent plane:
-  over 22.3 km that drop is d² / 2R ≈ 0.039 km.
-- √(E² + N²) = 22.76 km is 2% more than the 22.32 km ground range because, at 113 km altitude,
-  horizontal distances in the tangent frame scale by about (R + h) / R = 1.018.
+- Up is 0.14 km less than the height because the surface curves away from the tangent plane:
+  over 41.2 km that drop is d² / 2R ≈ 0.133 km.
+- √(E² + N²) = 42.13 km is 2.2% more than the 41.24 km ground range: at 124.6 km altitude,
+  horizontal distances in the tangent frame scale by about (R + h) / R = 1.020, and the spherical
+  ground range uses the mean radius, about 0.2% less than the ellipsoid's radius of curvature in
+  this direction.
+- The bearing is 1.4° north of the 110° launch azimuth. The simulator aims the launch in the
+  geodetic frame (normal to the ellipsoid), but its gravity points at Earth's centre; at 37.8° N
+  the two differ by 0.19°, and a near-vertical launch turns that into a heading change. Launched
+  from the equator, where they coincide, the same vehicle lands on a bearing of 110.1°.
 
 ## Limitations
 

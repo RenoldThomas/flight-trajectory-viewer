@@ -99,7 +99,7 @@ describe('App', () => {
 
   it('starts with the sounding rocket sample loaded and paused', () => {
     render(<App />);
-    expect(screen.getByText('Sounding rocket (synthetic)')).toBeInTheDocument();
+    expect(screen.getByText('Sounding rocket (simulated)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Sample' })).toHaveValue('sounding-rocket');
   });

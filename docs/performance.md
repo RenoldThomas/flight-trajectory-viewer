@@ -54,7 +54,7 @@ tasks (longest 366 ms); the other two were 221 and 230 ms. It did not recur in t
 
 - **100,000 samples is comfortable.** Load is about 0.2 s with no long task, and playback holds
   120 fps with the main thread idle about three quarters of each frame. The per-frame cost is the
-  same as for the default sample (159 samples).
+  same as for the default sample (358 samples).
 - **1,000,000 samples works, with a visible pause on load.** After the worker finishes parsing,
   the main thread runs three long tasks (four in software WebGL), the longest about 0.4 s: Cesium
   building the scene and the dashboard computing its derived quantities, which run in separate
