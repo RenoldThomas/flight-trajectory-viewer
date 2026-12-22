@@ -10,3 +10,5 @@ sim/.venv
 **/.ruff_cache
 **/.mypy_cache
 sim/tests/golden
+dist-app
+dist-electron

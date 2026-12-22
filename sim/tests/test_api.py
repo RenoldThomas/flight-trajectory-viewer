@@ -52,7 +52,7 @@ def test_simulate_reports_vehicles_that_cannot_fly() -> None:
 
 
 def test_cors_allows_the_dev_server_and_the_demo_site_only() -> None:
-    for origin in ("http://localhost:5173", "https://renoldthomas.github.io"):
+    for origin in ("http://localhost:5173", "https://renoldthomas.github.io", "app://bundle"):
         preflight = client.options(
             "/simulate",
             headers={"Origin": origin, "Access-Control-Request-Method": "POST"},

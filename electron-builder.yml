@@ -1,0 +1,44 @@
+# Desktop packaging (electron-builder 26). Options checked against the installed
+# node_modules/app-builder-lib/scheme.json; see docs/desktop.md.
+appId: io.github.renoldthomas.flight-trajectory-viewer
+productName: Flight Trajectory Viewer
+copyright: Copyright © 2026 Renold Thomas
+directories:
+  output: release
+files:
+  - dist-app/**
+  - dist-electron/**
+  - package.json
+  # The renderer is already bundled by Vite and the main process uses only Electron and Node,
+  # so no dependency is needed at run time (with them the archive was 157 MB).
+  - '!node_modules/**'
+asar: true
+# No auto-updater, so no update metadata (latest-mac.yml, blockmaps, app-update.yml).
+# Releases are uploaded by hand with `gh release create`.
+publish: null
+# Electron fuses, flipped at package time before signing
+# (https://www.electronjs.org/docs/latest/tutorial/fuses).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+mac:
+  category: public.app-category.education
+  # No spaces, so release commands need no quoting (and GitHub keeps the names as they are).
+  artifactName: flight-trajectory-viewer-${version}-${arch}.${ext}
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  # No Apple Developer ID: ad-hoc signature only (Apple silicon will not run unsigned code).
+  # Hardened runtime needs a real Team ID, so it is off; the app is not notarized.
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+dmg:
+  title: Flight Trajectory Viewer

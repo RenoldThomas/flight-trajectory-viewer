@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { DASHBOARD_ID, Dashboard } from './dashboard/Dashboard.tsx';
 import { useDashboardStore } from './dashboard/store.ts';
+import { desktopBridge, openWithDesktopDialog } from './desktop/bridge.ts';
 import { GlobeViewer } from './globe/GlobeViewer.tsx';
 import { LiveScene } from './globe/LiveScene.tsx';
 import { TrajectoryScene } from './globe/TrajectoryScene.tsx';
@@ -25,6 +26,14 @@ export function App() {
   useEffect(() => {
     // Show something immediately; StrictMode's second run finds a trajectory already loaded.
     if (!useAppStore.getState().loaded) loadSample(DEFAULT_SAMPLE_ID);
+  }, []);
+
+  useEffect(() => {
+    // Desktop app: File ▸ Open Trajectory… (⌘O) asks the page to open its dialog.
+    const bridge = desktopBridge();
+    return bridge?.onOpenTrajectoryRequest(() => {
+      void openWithDesktopDialog(bridge);
+    });
   }, []);
 
   return (
