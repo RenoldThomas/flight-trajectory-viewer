@@ -21,13 +21,23 @@ function seekMissionTime(missionTime: number): void {
   if (loaded) seek(loaded.start + missionTime);
 }
 
-function describeRange(info: SeriesInfo, data: FlightData, system: UnitSystem): string {
+interface Range {
+  min: number;
+  max: number;
+}
+
+/** Smallest and largest finite value. A full scan, so it runs once per data set, not per frame. */
+function rangeOf(values: Float64Array): Range {
   let min = Infinity;
   let max = -Infinity;
-  for (const v of data[info.key]) {
+  for (const v of values) {
     if (v < min) min = v;
     if (v > max) max = v;
   }
+  return { min, max };
+}
+
+function describeRange({ min, max }: Range, info: SeriesInfo, system: UnitSystem): string {
   const unit = info.units[system];
   return Number.isFinite(min)
     ? `from ${formatValue(min, unit)} to ${formatValue(max, unit)}`
@@ -111,6 +121,7 @@ function ChartsFor({ loaded, data }: { loaded: LoadedTrajectory; data: FlightDat
     () =>
       SERIES.map((info) => ({
         info,
+        range: rangeOf(data[info.key]),
         ...decimateMinMax(missionTime, data[info.key], MAX_CHART_POINTS),
       })),
     [data, missionTime],
@@ -146,7 +157,7 @@ function ChartsFor({ loaded, data }: { loaded: LoadedTrajectory; data: FlightDat
         </p>
       </div>
       <div className="chart-grid">
-        {series.map(({ info, x, y }) => (
+        {series.map(({ info, range, x, y }) => (
           <TimeChart
             key={info.key}
             title={info.title}
@@ -156,7 +167,7 @@ function ChartsFor({ loaded, data }: { loaded: LoadedTrajectory; data: FlightDat
             markers={markers}
             cursor={currentTime - start}
             onSeek={seekMissionTime}
-            description={describeRange(info, data, unitSystem)}
+            description={describeRange(range, info, unitSystem)}
           />
         ))}
       </div>
